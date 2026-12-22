@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
-<title>중학교 수학 LMS (운영 버전)</title>
+<title>경구중학교 수학 LMS</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <style>
   *{box-sizing:border-box}
@@ -167,7 +167,7 @@
    ------------------------------------------------------------
    비워 두면 데모 모드로 시작합니다. (데이터는 이 브라우저에만 저장)
    운영 모드로 쓰려면 아래 두 값을 채우거나, 화면의 「DB 연결 설정」에서
-   입력하세요. 화면에서 입력한 설정이 이 상수보다 우선합니다.
+   입력하세요. 이 상수가 채워져 있으면 화면 설정보다 우선합니다.
 
    - SUPABASE_URL: 프로젝트 주소 (예: "https://abcd1234.supabase.co")
    - SUPABASE_ANON_KEY: anon public key. 브라우저에 공개되는 키이며
@@ -175,7 +175,7 @@
    - service_role 키는 모든 권한을 가진 비밀 키입니다. 절대 넣지 마세요.
    ============================================================ */
 var SUPABASE_URL = "https://wylffvalmfuryvjtjw.supabase.co";
-var SUPABASE_ANON_KEY = "sb_publishable_ig7IqS7yO3SaI75bV0izZg_THT72QEO";
+var SUPABASE_ANON_KEY = "b_publishable_ig7IqS7yO3SaI75bV0izZg_THT72QEO";
 </script>
 <script>
 "use strict";
@@ -1081,7 +1081,7 @@ function render(){
 /* ---------- 진입 화면 ---------- */
 function authHTML(){
   var hasDemo=DB.classes.some(function(c){return c.demo;});
-  var h=headerHTML("경구중학교 수학하자 시스템","반 코드와 번호, PIN으로 입장하세요. 이름·전화번호 같은 개인정보는 받지 않습니다.");
+  var h=headerHTML("경구중학교 수학 LMS","반 코드와 번호, PIN으로 입장하세요. 이름·전화번호 같은 개인정보는 받지 않습니다.");
   h+='<div class="tabs" role="tablist">'
     +'<button class="'+(authTab==="student"?"on":"")+'" onclick="setAuthTab(\'student\')">학생 입장</button>'
     +'<button class="'+(authTab==="teacher"?"on":"")+'" onclick="setAuthTab(\'teacher\')">교사 로그인</button></div>';
@@ -1863,6 +1863,10 @@ function normalizeSupabaseUrl(u){
   return String(u || "").trim().replace(/\/+$/, "").replace(/\/(rest|auth|storage|realtime)\/v1$/, "");
 }
 function effectiveSupabaseConfig(){
+  /* 배포본의 파일 CONFIG가 브라우저 저장 설정보다 우선한다.
+     옛 설정이 남아 있어도 배포본은 항상 파일 값으로 연결된다. */
+  if(typeof SUPABASE_URL !== "undefined" && SUPABASE_URL && SUPABASE_ANON_KEY)
+    return {url:normalizeSupabaseUrl(SUPABASE_URL), anonKey:String(SUPABASE_ANON_KEY).trim(), source:"file"};
   try{
     var raw = localStorage.getItem(SUPABASE_CONFIG_KEY);
     if(raw){
@@ -1871,8 +1875,6 @@ function effectiveSupabaseConfig(){
         return {url:normalizeSupabaseUrl(parsed.url), anonKey:String(parsed.anonKey).trim(), source:"browser"};
     }
   }catch(e){}
-  if(typeof SUPABASE_URL !== "undefined" && SUPABASE_URL && SUPABASE_ANON_KEY)
-    return {url:normalizeSupabaseUrl(SUPABASE_URL), anonKey:String(SUPABASE_ANON_KEY).trim(), source:"file"};
   return null;
 }
 function decodeJwtRole(key){
