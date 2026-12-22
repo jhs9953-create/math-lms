@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
-<title>중학교 수학 LMS (운영 버전)</title>
+<title>경구중학교 수학 LMS (운영 버전)</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <style>
   *{box-sizing:border-box}
@@ -1107,7 +1107,7 @@ function render(){
 /* ---------- 진입 화면 ---------- */
 function authHTML(){
   var hasDemo=DB.classes.some(function(c){return c.demo;});
-  var h=headerHTML("중학교 수학 LMS","반 코드와 번호, PIN으로 입장하세요. 이름·전화번호 같은 개인정보는 받지 않습니다.");
+  var h=headerHTML("경구중학교 수학 LMS","반 코드와 번호, PIN으로 입장하세요. 이름·전화번호 같은 개인정보는 받지 않습니다.");
   h+='<div class="tabs" role="tablist">'
     +'<button class="'+(authTab==="student"?"on":"")+'" onclick="setAuthTab(\'student\')">학생 입장</button>'
     +'<button class="'+(authTab==="teacher"?"on":"")+'" onclick="setAuthTab(\'teacher\')">교사 로그인</button></div>';
