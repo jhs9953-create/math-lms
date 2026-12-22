@@ -147,6 +147,11 @@
     border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:crosshair}
   .bank-preview{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:16px;background:#fbfcfe}
   .sol-body{margin-top:8px;line-height:1.75;word-break:keep-all}
+  .auth-wrap{max-width:520px;margin:56px auto 0}
+  .auth-wrap h1{text-align:center}
+  .auth-wrap .sub{text-align:center}
+  .auth-wrap .tabs button{flex:1}
+  @media(max-width:560px){.auth-wrap{margin-top:24px}}
   .codebox{background:#0f2233;color:#dbeafe;border-radius:10px;padding:14px;overflow-x:auto;
     font-size:12.5px;line-height:1.6;white-space:pre}
 </style>
@@ -1893,19 +1898,14 @@ function initSupabaseClient(){
   return true;
 }
 function modeBannerHTML(){
-  if(DB_MODE){
-    var cfg = effectiveSupabaseConfig();
-    var host = "";
-    try{ host = new URL(cfg.url).host; }catch(e){}
-    return '<div class="proto" style="background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8">'
-      + '운영 모드: Supabase DB에 연결되어 있습니다.' + (host ? ' (' + esc(host) + ')' : '')
-      + ' 교사·학생 기록이 서버에 저장됩니다.</div>';
-  }
+  if(DB_MODE) return ""; /* 운영 중에는 배너를 띄우지 않는다 */
+
   return '<div class="proto">데모 모드: 데이터는 이 브라우저에만 저장됩니다. '
     + '다른 기기·브라우저와 공유되지 않으며, 브라우저 데이터를 지우면 기록도 사라집니다.</div>';
 }
 function dbConfigHTML(){
   var cfg = effectiveSupabaseConfig();
+  if(cfg && cfg.source === "file") return ""; /* 배포본: 설정 화면 숨김 */
   var h = '<div class="card"><h2>DB 연결 설정</h2>';
   if(DB_MODE && cfg){
     h += '<p class="sub">현재 <b>운영 모드</b>입니다. 연결 주소: <b>' + esc(cfg.url) + '</b>'
@@ -2475,8 +2475,8 @@ function fmtElapsed(ms){
 
 /* ---------- 진입 화면 ---------- */
 authHTML = function(){
-  var h = headerHTML("중학교 수학 LMS",
-    "반 코드와 번호, PIN으로 입장하세요. 이름·전화번호 같은 개인정보는 받지 않습니다.");
+  var h = '<div class="auth-wrap">' + headerHTML("중학교 수학 LMS",
+    "반 코드와 번호, PIN으로 입장하세요.");
   h += '<div class="tabs" role="tablist">'
     + '<button class="' + (authTab === "student" ? "on" : "") + '" onclick="setAuthTab(\'student\')">학생 입장</button>'
     + '<button class="' + (authTab === "teacher" ? "on" : "") + '" onclick="setAuthTab(\'teacher\')">교사 로그인</button></div>';
@@ -2491,7 +2491,7 @@ authHTML = function(){
       + '<input id="inPin" inputmode="numeric" autocomplete="off" placeholder="예: 0001" required></div></div>'
       + '<p style="margin:16px 0 0"><button type="submit" style="width:100%">입장하기</button></p></form></div>';
   }else if(DB_MODE){
-    h += '<div class="card"><h2>교사 로그인 (운영 모드)</h2>';
+    h += '<div class="card"><h2>교사 로그인</h2>';
     if(pendingTeacherSession){
       h += '<div class="msg info">이전에 로그인한 교사 계정(' + esc(pendingTeacherSession.email || "")
         + ') 세션이 남아 있습니다.</div>'
@@ -2548,7 +2548,7 @@ authHTML = function(){
     }
   }
   h += dbConfigHTML();
-  return h;
+  return h + '</div>';
 };
 
 /* ---------- Supabase 공통 ---------- */
