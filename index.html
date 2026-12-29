@@ -2344,7 +2344,12 @@ function clearStudentSession(){
 }
 var lastIssuedPins = {};    /* 일괄 등록으로 발급된 PIN (이 세션에서만, 로그인 카드 표시용) */
 var bankSelected = {};      /* 문항 은행 선택 상태 {questionId:true} */
-var bankFilter = {grade:"", unit:"", difficulty:""}; /* 문항 은행 필터 */
+var bankFilter = {grade:"", semester:"", unit:"", difficulty:""}; /* 문항 은행 필터 */
+/* 단원 코드 → 학기. 새 단원 코드를 쓰면 여기에 추가한다. */
+var UNIT_SEMESTER = {u1:"1",u2:"1",u3:"1",u4:"1",u5:"1",u6:"2",u7:"2",u8:"2",u9:"2",u10:"2",
+  u11:"1",u12:"1",u13:"1",u14:"1",u15:"1",u16:"2",u17:"2",u18:"2",u19:"2",u20:"2",
+  u21:"1",u22:"1",u23:"1",u24:"1",u25:"1",u26:"2",u27:"2",u28:"2"};
+var bankPickCount = 10;    /* 무작위로 고를 문항 수 */
 var diagGrade = 1, freeGrade = 1; /* 진단평가·자유연습 학년 선택 */
 var bankPreviewId = null;
 var bankImportReport = null; /* {added, errors:[{row,reason}]} */
@@ -4152,6 +4157,10 @@ function bankHTML(cls){
               "선택한 " + selectedCount + "문항을 삭제할까요? 이미 출제된 과제에서도 이 문항들이 빠집니다.")
           : '')
       + '</div>';
+    h += '<div class="row" style="margin:10px 0;align-items:center">'
+      + '<label for="bankPickCount" style="margin:0">표시된 문항에서 무작위로</label>'
+      + '<input id="bankPickCount" type="number" min="1" max="100" value="' + bankPickCount + '" style="width:84px">'
+      + '<button class="small" onclick="pickRandomBank()">문항 추가 선택</button></div>';
     if(!filtered.length) h += '<p class="sub">조건에 맞는 문항이 없습니다. 필터를 바꿔 보세요.</p>';
     filtered.forEach(function(q){
       h += '<div class="assign"><div class="grow">'
@@ -4199,6 +4208,7 @@ function selectAllBank(on){
 function bankFilteredQuestions(questions){
   return questions.filter(function(q){
     if(bankFilter.grade && String(q.grade) !== bankFilter.grade) return false;
+    if(bankFilter.semester && UNIT_SEMESTER[q.unitId] !== bankFilter.semester) return false;
     if(bankFilter.unit && q.unit !== bankFilter.unit) return false;
     if(bankFilter.difficulty && q.difficulty !== bankFilter.difficulty) return false;
     return true;
@@ -4206,7 +4216,21 @@ function bankFilteredQuestions(questions){
 }
 function setBankFilter(key, value){
   bankFilter[key] = value;
-  if(key === "grade") bankFilter.unit = "";
+  if(key === "grade" || key === "semester") bankFilter.unit = "";
+  render();
+}
+/* 필터에 맞고 아직 고르지 않은 문항 중에서 무작위로 추가 선택한다 */
+function pickRandomBank(){
+  var n = parseInt(document.getElementById("bankPickCount").value, 10);
+  if(!(n >= 1)){ setMsg("err","고를 문항 수를 1 이상으로 입력하세요."); render(); return; }
+  bankPickCount = Math.min(n, 100);
+  var pool = shuffle(Math.random, bankFilteredQuestions(myBankQuestions()).filter(function(q){
+    return !bankSelected[q.id]; }));
+  var picked = pool.slice(0, bankPickCount);
+  picked.forEach(function(q){ bankSelected[q.id] = true; });
+  if(!picked.length) setMsg("info","조건에 맞는 문항을 이미 모두 선택했습니다.");
+  else setMsg("ok", picked.length + "문항을 무작위로 추가 선택했습니다."
+    + (picked.length < bankPickCount ? " 조건에 맞는 문항이 더 없습니다." : ""));
   render();
 }
 function selectFilteredBank(on){
@@ -4222,6 +4246,8 @@ function bankFilterHTML(questions, shownCount){
   var grades = uniq(questions.map(function(q){ return String(q.grade); })).sort();
   var unitPool = bankFilter.grade
     ? questions.filter(function(q){ return String(q.grade) === bankFilter.grade; }) : questions;
+  if(bankFilter.semester) unitPool = unitPool.filter(function(q){
+    return UNIT_SEMESTER[q.unitId] === bankFilter.semester; });
   var units = uniq(unitPool.map(function(q){ return q.unit; }));
   var diffs = ["하","중","상"].filter(function(d){
     return questions.some(function(q){ return q.difficulty === d; }); });
@@ -4231,9 +4257,11 @@ function bankFilterHTML(questions, shownCount){
         + esc(labelFn ? labelFn(v) : v) + '</option>';
     }).join("");
   }
-  return '<div class="grid grid3" style="margin:12px 0 4px">'
+  return '<div class="grid" style="margin:12px 0 4px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'
     + '<div><label for="bankGrade">학년</label><select id="bankGrade" onchange="setBankFilter(\'grade\',this.value)">'
     + opts(grades, bankFilter.grade, "전체 학년", function(g){ return "중" + g; }) + '</select></div>'
+    + '<div><label for="bankSemester">학기</label><select id="bankSemester" onchange="setBankFilter(\'semester\',this.value)">'
+    + opts(["1","2"], bankFilter.semester, "전체 학기", function(s){ return s + "학기"; }) + '</select></div>'
     + '<div><label for="bankUnit">단원</label><select id="bankUnit" onchange="setBankFilter(\'unit\',this.value)">'
     + opts(units, bankFilter.unit, "전체 단원") + '</select></div>'
     + '<div><label for="bankDiff">수준</label><select id="bankDiff" onchange="setBankFilter(\'difficulty\',this.value)">'
