@@ -392,6 +392,18 @@
   .leagues select{width:auto;min-height:40px}
   fieldset{border:none;padding:0;margin:14px 0 4px;min-width:0}legend{font-size:13px;font-weight:700;color:#334155;padding:0;margin-bottom:6px}
   .chq{padding-left:26px;margin:10px 0 0}.chq li{border-top:1px solid #e6eef4;padding:8px 0}.chq .q-stem{font-size:15px}.chq .q-fig{max-width:240px;margin-left:0}
+  /* 과제 출제 칸 */
+  .step{font-size:16px;margin:18px 0 6px}
+  .pickrow{margin:12px 0;align-items:center}.pickrow label{margin:0}.pickrow input{width:84px}
+  .picked{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:11px 14px;border-radius:8px;background:#eef3f6;color:var(--muted)}
+  .picked.on{background:var(--skysoft);color:inherit}
+  .assignform{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) 170px auto;align-items:end}
+  .assignform label{margin-top:0}
+  @media(max-width:760px){.assignform{grid-template-columns:minmax(0,1fr)}}
+  .bankbar{position:sticky;bottom:12px;z-index:5;display:flex;align-items:center;justify-content:center;gap:14px;width:max-content;max-width:100%;margin:0 auto 16px;padding:9px 10px 9px 18px;border-radius:999px;background:var(--navy);color:#fff}
+  .bankbar button{background:#fff;color:var(--navy);border-color:#fff}
+  .pad-box .figrow{margin-top:8px;align-items:center}
+  @media(max-width:899px){.pad-box canvas{height:360px}}
 </style>
 </head>
 <body>
@@ -2744,15 +2756,17 @@ function heatmapUnits(){
 }
 function extraTypeIds(){
   var seen = {}, out = [];
-  function add(id){ if(id && !TYPE_MAP[id] && !seen[id]){ seen[id] = 1; out.push(id); } }
+  function add(id){ if(id && !TYPE_MAP[id] && !seen[id] && typeHasName(id)){ seen[id] = 1; out.push(id); } }
   Object.keys(TYPE_META).forEach(add);
   ((DB && DB.attempts) || []).forEach(function(a){ add(a.typeId); });
   return out;
 }
+/* 문제가 지워져 이름을 알 수 없는 유형(u1t11 같은 코드만 남은 기록)은 화면에 내보내지 않는다 */
+function typeHasName(id){ return !!TYPE_MAP[id] || !!(TYPE_META[id] && TYPE_META[id].typeName && TYPE_META[id].typeName !== id); }
 function bankTypeIdsForUnit(unitId){
   var seen = {}, out = [];
   function add(id){
-    if(id && !TYPE_MAP[id] && !seen[id]){ seen[id] = 1; out.push(id); }
+    if(id && !TYPE_MAP[id] && !seen[id] && typeHasName(id)){ seen[id] = 1; out.push(id); }
   }
   Object.keys(TYPE_META).forEach(function(typeId){
     if(TYPE_META[typeId].unitId === unitId) add(typeId);
@@ -3138,6 +3152,8 @@ function renderLatexText(text){
 }
 /* 목록용 짧은 미리보기: LaTeX 기호를 걷어낸 평문으로 보여준다 */
 function plainLatexSnippet(text, maxLen){
+  text = String(text || "").replace(/\^\{?\\circ\}?/g, "°").replace(/\\parallel ?/g, " // ").replace(/\\perp ?/g, " ⊥ ").replace(/\\equiv ?/g, " ≡ ")
+    .replace(/\\overset\{\\frown\}/g, "호 ").replace(/\\angle ?/g, "∠").replace(/\\triangle ?/g, "△").replace(/\^2/g, "²").replace(/\^3/g, "³");
   var s = String(text || "")
     .replace(/\$\$([\s\S]+?)\$\$/g, "$1")
     .replace(/\$([^$\n]+?)\$/g, "$1")
@@ -4486,11 +4502,34 @@ function bankPreviewHTML(q){
   h += '</div>';
   return h;
 }
-function bankHTML(cls){
-  var questions = myBankQuestions();
-  var selectedCount = questions.filter(function(q){ return bankSelected[q.id]; }).length;
-  var h = '<div class="card"><h2>문제 은행</h2>'
-    + '<p class="sub">JSON 파일로 문제를 가져와 등록하고, 선택한 문제들로 과제를 출제합니다. '
+function bankReportHTML(){
+  var h = '<div class="card"><h2>가져오기 결과</h2>';
+  if(bankImportReport){
+    var r = bankImportReport;
+    h += '<div class="msg ' + (r.errors.length ? "info" : "ok") + '" style="margin-top:14px">'
+      + '가져오기 결과: ' + r.added + '문제 등록'
+      + (r.skipped ? ', 이미 등록된 문제와 같아 ' + r.skipped + '문제 건너뜀' : '')
+      + (r.errors.length ? ', ' + r.errors.length + '건 오류 (아래 목록의 행은 등록되지 않았습니다)' : '')
+      + '</div>';
+    if(r.errors.length){
+      h += '<div class="tablewrap"><table class="wraptext"><thead><tr><th>행</th><th class="left">오류 사유</th></tr></thead><tbody>'
+        + r.errors.map(function(e){
+            return '<tr><td>' + (e.row === 0 ? "-" : e.row) + '</td><td class="left">' + esc(e.reason) + '</td></tr>';
+          }).join("")
+        + '</tbody></table></div>';
+    }
+  }
+  return h + '</div>';
+}
+var BANK_PAGE = 20, bankShown = BANK_PAGE;   /* 목록에 보이는 문제 수 */
+var bankOnlySelected = false;                /* 고른 문제만 보기 */
+var bankForm = {title:"", due:""};           /* 다시 그려도 입력한 제목·마감일을 지킨다 */
+function showMoreBank(){ bankShown += BANK_PAGE; render(); }
+function setBankOnlySelected(on){ bankOnlySelected = on; bankShown = BANK_PAGE; render(); }
+function goBankForm(){ var el = document.getElementById("bankAssign"); if(el) el.scrollIntoView({block:"start"}); }
+function bankImportHTML(questions){
+  var h = '<div class="card"><h2>새 문제 가져오기</h2>'
+    + '<p class="sub">JSON 파일로 문제를 가져와 등록합니다. '
     + '수식은 $...$ (인라인) 또는 $$...$$ (별도 줄) 안에 LaTeX로 쓰세요. '
     + (DB_MODE ? '등록한 문제는 서버(questions 테이블)에 저장됩니다.'
                : '데모 모드에서는 이 브라우저에만 저장됩니다.')
@@ -4525,48 +4564,51 @@ function bankHTML(cls){
     + '주관식 choices는 null로 두세요. usage는 practice(연습용) 또는 eval(평가용)이며, 생략하면 연습용입니다. svg에는 &lt;svg&gt;...&lt;/svg&gt; 문자열을 넣을 수 있으며, '
     + '스크립트·이벤트 속성은 자동으로 제거됩니다.</p>'
     + '</details>';
-  if(bankImportReport){
-    var r = bankImportReport;
-    h += '<div class="msg ' + (r.errors.length ? "info" : "ok") + '" style="margin-top:14px">'
-      + '가져오기 결과: ' + r.added + '문제 등록'
-      + (r.skipped ? ', 이미 등록된 문제와 같아 ' + r.skipped + '문제 건너뜀' : '')
-      + (r.errors.length ? ', ' + r.errors.length + '건 오류 (아래 목록의 행은 등록되지 않았습니다)' : '')
-      + '</div>';
-    if(r.errors.length){
-      h += '<div class="tablewrap"><table class="wraptext"><thead><tr><th>행</th><th class="left">오류 사유</th></tr></thead><tbody>'
-        + r.errors.map(function(e){
-            return '<tr><td>' + (e.row === 0 ? "-" : e.row) + '</td><td class="left">' + esc(e.reason) + '</td></tr>';
-          }).join("")
-        + '</tbody></table></div>';
-    }
-  }
   h += '</div>';
-  var filtered = bankFilteredQuestions(questions);
-  var assignedIds = assignedQuestionIds(cls);
-  h += '<div class="card"><div class="row between"><h2 style="margin:0">등록된 문제 (' + questions.length + '개)</h2>'
-    + '<span class="small-note">' + selectedCount + '문제 선택됨</span></div>';
-  if(!questions.length){
-    h += '<p class="sub">아직 등록된 문제가 없습니다. 위에서 JSON 파일을 가져오세요.</p>';
-  }else{
-    h += bankFilterHTML(questions, filtered.length);
-    h += '<div class="row" style="margin:10px 0">'
-      + '<button class="secondary small" onclick="selectFilteredBank(true)">표시된 ' + filtered.length + '문제 모두 선택</button>'
-      + '<button class="secondary small" onclick="selectFilteredBank(false)">표시된 문제 선택 해제</button>'
-      + '<button class="secondary small" onclick="selectAllBank(false)">선택 전체 해제</button>'
-      + (selectedCount
-          ? '<button class="secondary small" onclick="setSelectedUsage(\'eval\')">선택한 문제를 평가용으로</button>'
-            + '<button class="secondary small" onclick="setSelectedUsage(\'practice\')">연습용으로</button>' : '')
-      + (selectedCount
-          ? confirmButton("delSelectedQuestions", "선택한 " + selectedCount + "문제 삭제",
-              "선택한 " + selectedCount + "문제를 삭제할까요? 이미 출제된 과제에서도 이 문제들이 빠집니다.")
-          : '')
-      + '</div>';
-    h += '<div class="row" style="margin:10px 0;align-items:center">'
-      + '<label for="bankPickCount" style="margin:0">표시된 문제에서 무작위로</label>'
-      + '<input id="bankPickCount" type="number" min="1" max="100" value="' + bankPickCount + '" style="width:84px">'
-      + '<button class="small" onclick="pickRandomBank()">문제 추가 선택</button></div>';
-    if(!filtered.length) h += '<p class="sub">조건에 맞는 문제가 없습니다. 필터를 바꿔 보세요.</p>';
-    filtered.forEach(function(q){
+  return h;
+}
+function bankHTML(cls){
+  var questions = myBankQuestions();
+  var chosen = questions.filter(function(q){ return bankSelected[q.id]; }), selectedCount = chosen.length;
+  if(!questions.length) return '<div class="card"><h2>과제 출제</h2><p class="sub" style="margin:0">아직 등록된 문제가 없습니다. 아래에서 문제 파일을 먼저 가져오세요.</p></div>' + bankImportHTML(questions);
+  if(!selectedCount) bankOnlySelected = false;
+  var filtered = bankFilteredQuestions(questions), assignedIds = assignedQuestionIds(cls);
+  var evals = chosen.filter(function(q){ return q.usage === "eval"; }).length;
+  var h = bankImportReport ? bankReportHTML() : "";
+  h += '<div class="card" id="bankAssign"><h2>과제 출제</h2>';
+  h += '<h3 class="step">1. 문제 고르기</h3>' + bankFilterHTML(questions, filtered.length)
+    + '<div class="row pickrow"><label for="bankPickCount">문제 수</label>'
+    + '<input id="bankPickCount" type="number" min="1" max="100" value="' + bankPickCount + '" oninput="if(this.value>0)bankPickCount=Math.min(100,Math.floor(this.value))">'
+    + '<button class="secondary" onclick="pickRandomBank()">무작위로 고르기</button>'
+    + '<span class="small-note" style="font-size:14px">직접 고르려면 아래 문제 목록에서 표시하세요.</span></div>';
+  h += '<div class="picked' + (selectedCount ? " on" : "") + '"><b class="num">' + (selectedCount ? selectedCount + '문제를 골랐습니다' : '아직 고른 문제가 없습니다') + '</b>'
+    + (selectedCount ? '<span class="num">' + ["하","중","상"].map(function(d){ return d + " " + chosen.filter(function(q){ return q.difficulty === d; }).length; }).join(", ")
+        + (evals ? ' (평가용 ' + evals + ')' : '') + '</span><button class="secondary small" onclick="setBankOnlySelected(true);document.getElementById(\'bankList\').scrollIntoView({block:\'start\'})">고른 문제 보기</button>'
+        + '<button class="secondary small" onclick="selectAllBank(false)">모두 해제</button>' : '') + '</div>';
+  h += '<h3 class="step">2. 출제하기</h3>';
+  if(!cls) h += '<p class="sub">과제를 출제하려면 먼저 반을 만들어 주세요. 문제 등록은 반 없이도 할 수 있습니다.</p>';
+  else h += '<form class="assignform" onsubmit="return createBankAssignment(event)">'
+    + '<div><label for="bankTitle">과제 제목</label><input id="bankTitle" placeholder="비우면 단원 이름으로 정해집니다" value="' + esc(bankForm.title) + '" oninput="bankForm.title=this.value"></div>'
+    + '<div><label for="bankDue">마감일</label><input id="bankDue" type="date" required value="' + esc(bankForm.due || fmtDate(Date.now() + 7 * 86400000)) + '" onchange="bankForm.due=this.value"></div>'
+    + '<button type="submit" ' + (selectedCount ? "" : "disabled") + '>' + esc(cls.name) + '에 ' + (selectedCount ? selectedCount + '문제 ' : '') + '출제하기</button></form>'
+    + '<p class="small-note" style="margin:10px 0 0">연습용 문제는 제출하면 바로, 평가용 문제는 마감일이 지난 뒤에 정답과 해설이 공개됩니다.</p>';
+  h += '</div>';
+  /* 문제 목록 */
+  var list = bankOnlySelected ? chosen : filtered, shown = list.slice(0, bankShown);
+  h += '<div class="banklistwrap"><div class="card" id="bankList"><div class="row between"><h2 style="margin:0">문제 목록</h2>'
+    + '<div class="seg" role="group" aria-label="목록 범위"><button class="' + (bankOnlySelected ? "" : "on") + '" aria-pressed="' + !bankOnlySelected + '" onclick="setBankOnlySelected(false)">조건에 맞는 문제 ' + filtered.length + '</button>'
+    + '<button class="' + (bankOnlySelected ? "on" : "") + '" aria-pressed="' + bankOnlySelected + '"' + (selectedCount ? "" : " disabled") + ' onclick="setBankOnlySelected(true)">고른 문제 ' + selectedCount + '</button></div></div>';
+  h += '<details class="plain" style="margin:12px 0"' + (bankToolsOpen ? " open" : "") + ' ontoggle="bankToolsOpen=this.open"><summary>한꺼번에 고르기·용도 바꾸기·삭제</summary><div class="row" style="margin:10px 0">'
+    + '<button class="secondary small" onclick="selectFilteredBank(true)">조건에 맞는 ' + filtered.length + '문제 모두 고르기</button>'
+    + '<button class="secondary small" onclick="selectFilteredBank(false)">조건에 맞는 문제 해제</button>'
+    + (selectedCount
+        ? '<button class="secondary small" onclick="setSelectedUsage(\'eval\')">고른 문제를 평가용으로</button>'
+          + '<button class="secondary small" onclick="setSelectedUsage(\'practice\')">고른 문제를 연습용으로</button>'
+          + confirmButton("delSelectedQuestions", "고른 " + selectedCount + "문제 삭제",
+              "고른 " + selectedCount + "문제를 삭제할까요? 이미 출제된 과제에서도 이 문제들이 빠집니다.") : '')
+    + '</div></details>';
+  if(!list.length) h += '<p class="sub">조건에 맞는 문제가 없습니다. 위에서 조건을 바꿔 보세요.</p>';
+  shown.forEach(function(q){
       h += '<div class="assign"><div class="grow">'
         + '<label style="display:flex;gap:8px;align-items:flex-start;margin:0;font-weight:600">'
         + '<input type="checkbox" style="width:auto;min-height:auto;margin-top:4px" '
@@ -4581,26 +4623,15 @@ function bankHTML(cls){
         + (bankPreviewId === q.id ? "미리보기 닫기" : "미리보기") + '</button>'
         + confirmButton("delQuestion:" + q.id, "삭제", "이 문제를 삭제할까요?")
         + '</div></div>';
-    });
-  }
+  });
+  if(list.length > shown.length) h += '<p style="text-align:center;margin:16px 0 0"><button class="secondary" onclick="showMoreBank()">' + Math.min(BANK_PAGE, list.length - shown.length) + '문제 더 보기</button>'
+    + '<span class="small-note" style="display:block;margin-top:6px">' + list.length + '문제 중 ' + shown.length + '문제 표시</span></p>';
   h += '</div>';
-  h += '<div class="card"><h2>선택한 문제로 과제 출제</h2>';
-  if(!cls){
-    h += '<p class="sub">과제를 출제하려면 먼저 반을 만들어 주세요. 문제 등록은 반 없이도 할 수 있습니다.</p>';
-  }else{
-    h += '<p class="sub">현재 반: <b>' + esc(cls.name) + '</b> · 선택한 ' + selectedCount + '문제가 그대로 과제가 됩니다. '
-      + '연습용 문제는 제출하면 바로, 평가용 문제는 마감일이 지난 뒤에 정답과 해설이 공개됩니다.</p>'
-      + '<form onsubmit="return createBankAssignment(event)">'
-      + '<label for="bankTitle">과제 제목</label>'
-      + '<input id="bankTitle" placeholder="예: 일차함수 형성평가">'
-      + '<label for="bankDue">마감일</label>'
-      + '<input id="bankDue" type="date" value="' + fmtDate(Date.now() + 7 * 86400000) + '" required>'
-      + '<p style="margin:16px 0 0"><button type="submit" ' + (selectedCount ? "" : "disabled") + '>'
-      + '선택한 ' + selectedCount + '문제로 과제 출제하기</button></p></form>';
-  }
+  if(selectedCount && cls) h += '<div class="bankbar"><b class="num">' + selectedCount + '문제 고름</b><button class="small" onclick="goBankForm()">출제 칸으로 가기</button></div>';
   h += '</div>';
-  return h;
+  return h + bankImportHTML(questions);
 }
+var bankToolsOpen = false;
 function toggleBankSelect(id, checked){
   if(checked) bankSelected[id] = true; else delete bankSelected[id];
   render();
@@ -4621,7 +4652,7 @@ function bankFilteredQuestions(questions){
   });
 }
 function setBankFilter(key, value){
-  bankFilter[key] = value;
+  bankFilter[key] = value; bankShown = BANK_PAGE; bankOnlySelected = false;
   if(key === "grade" || key === "semester") bankFilter.unit = "";
   render();
 }
@@ -4667,7 +4698,7 @@ function pickRandomBank(){
   var picked = pool.slice(0, bankPickCount);
   picked.forEach(function(q){ bankSelected[q.id] = true; });
   if(!picked.length) setMsg("info","조건에 맞는 문제를 이미 모두 선택했습니다.");
-  else setMsg("ok", picked.length + "문제를 무작위로 추가 선택했습니다."
+  else setMsg("ok", picked.length + "문제를 무작위로 골랐습니다."
     + (picked.length < bankPickCount ? " 조건에 맞는 문제가 더 없습니다." : "")
     + (picked.some(function(q){ return used[q.id]; }) ? " 이 반에 이미 출제한 문제도 포함되어 있습니다." : ""));
   render();
@@ -4708,8 +4739,8 @@ function bankFilterHTML(questions, shownCount){
     + '<div><label for="bankUsage">용도</label><select id="bankUsage" onchange="setBankFilter(\'usage\',this.value)">'
     + opts(["practice","eval"], bankFilter.usage, "전체 용도", function(u){ return u === "eval" ? "평가용" : "연습용"; }) + '</select></div>'
     + '</div>'
-    + '<p class="small-note">전체 ' + questions.length + '문제 중 ' + shownCount + '문제 표시 중'
-    + ' · 다른 조건으로 바꿔도 이미 선택한 문제는 유지됩니다.</p>';
+    + '<p class="small-note">전체 ' + questions.length + '문제 중 ' + shownCount + '문제가 조건에 맞습니다'
+    + '. 조건을 바꿔도 이미 고른 문제는 그대로 남습니다.</p>';
 }
 function toggleBankPreview(id){
   bankPreviewId = bankPreviewId === id ? null : id;
@@ -4895,7 +4926,7 @@ async function createBankAssignmentFromSelection(title, due, questionIds){
     DB.assignments.push(assignment);
     save();
   }
-  bankSelected = {};
+  bankSelected = {}; bankForm = {title:"", due:""};
   teacherTab = "assignments";
   setMsg("ok","「" + finalTitle + "」 과제를 출제했습니다. (문제 은행 " + questions.length + "문제, 마감 " + due + ")");
   render();
@@ -5134,6 +5165,7 @@ function selectChoice(n){
 }
 function scratchPadHTML(){
   var colors = [["#1c2733","검정"],["#2563eb","파랑"],["#dc2626","빨강"],["#15803d","초록"]];
+  var q = quiz.questions[quiz.idx], hasFig = !!(q.bank && q.svg), fig = hasFig && padFigure();
   return '<div class="pad-box"><div class="row between"><b>연습장</b>'
     + '<div class="row">'
     + '<button type="button" class="small ' + (padTool === "pen" ? "" : "secondary") + '" onclick="setPadTool(\'pen\')">펜</button>'
@@ -5145,8 +5177,40 @@ function scratchPadHTML(){
       }).join("")
     + '<button type="button" class="small secondary" onclick="clearScratchPad()">전부 지우기</button>'
     + '</div></div>'
+    + (hasFig ? '<div class="row figrow"><button type="button" class="small' + (fig ? " secondary" : "") + '" onclick="togglePadFigure()">' + (fig ? "가져온 그림 빼기" : "문제 그림 가져오기") + '</button>'
+        + (fig ? '<button type="button" class="small secondary" onclick="resizePadFigure(1.25)"' + (fig.z >= 2 ? " disabled" : "") + '>그림 크게</button><button type="button" class="small secondary" onclick="resizePadFigure(0.8)"' + (fig.z <= 0.52 ? " disabled" : "") + '>그림 작게</button>'
+          + '<span class="small-note">지우개로 지워도 그림은 남아요.</span>' : '') + '</div>' : '')
     + '<canvas id="scratchPad" aria-label="연습장"></canvas>'
     + '<p class="small-note">연습장에 쓴 내용은 제출되지 않아요.</p></div>';
+}
+/* 문제 그림을 연습장 바탕에 깐다. 펜으로 쓴 것과 따로 두어 지우개로 지워지지 않는다 */
+function padFigure(){ return quiz && quiz.padFig ? quiz.padFig[quiz.idx] || null : null; }
+function togglePadFigure(){
+  captureDraftAnswer(); saveScratchPad();
+  if(!quiz.padFig) quiz.padFig = {};
+  if(quiz.padFig[quiz.idx]) delete quiz.padFig[quiz.idx]; else quiz.padFig[quiz.idx] = {z:1};
+  render();
+}
+function resizePadFigure(k){
+  var f = padFigure(); if(!f) return;
+  captureDraftAnswer(); saveScratchPad();
+  f.z = Math.max(0.5, Math.min(2, f.z * k)); render();
+}
+function drawPadFigure(canvas){
+  var f = padFigure(); if(!f) return;
+  var root = new DOMParser().parseFromString(sanitizeSvg(quiz.questions[quiz.idx].svg), "image/svg+xml").documentElement;
+  if(!root || root.tagName.toLowerCase() !== "svg") return;
+  var vb = (root.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+  var w = vb.length === 4 && vb[2] > 0 ? vb[2] : parseFloat(root.getAttribute("width")) || 240, h = vb.length === 4 && vb[3] > 0 ? vb[3] : parseFloat(root.getAttribute("height")) || 180;
+  var W = canvas.clientWidth || 600, H = canvas.clientHeight || 320;
+  var part = W < 500 ? 0.8 : 0.62, k = Math.min(W * part / w, H * part / h, 1.9) * f.z; k = Math.min(k, (W - 16) / w, (H - 16) / h);
+  root.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  root.setAttribute("width", w); root.setAttribute("height", h);
+  root.setAttribute("font-family", "Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif");
+  canvas.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(root)).replace(/'/g, "%27") + '")';
+  canvas.style.backgroundRepeat = "no-repeat";
+  canvas.style.backgroundPosition = "center 8px";
+  canvas.style.backgroundSize = Math.round(w * k) + "px " + Math.round(h * k) + "px";
 }
 function setPadTool(tool){
   captureDraftAnswer(); saveScratchPad();
@@ -5178,6 +5242,7 @@ function initScratchPad(){
   var ratio = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.max(200, Math.round((canvas.clientWidth || 600) * ratio));
   canvas.height = Math.max(200, Math.round((canvas.clientHeight || 320) * ratio));
+  drawPadFigure(canvas);
   var ctx = canvas.getContext("2d");
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   var saved = quiz.padData[quiz.idx];
