@@ -3108,6 +3108,28 @@ function mapAttemptRow(r, studentClassMap, sessionMap){
   };
 }
 
+/* 서버는 한 번에 최대 1,000행만 돌려주므로 끝까지 나눠서 모두 읽는다.
+   build(ids)는 정렬까지 지정한 새 조회를 돌려준다. 정렬은 순서가 유일하게
+   정해져야 쪽 경계에서 행이 빠지거나 겹치지 않는다. */
+async function fetchAllRows(build, ids){
+  var PAGE = 1000, ID_CHUNK = 100, groups = [], all = [];
+  if(ids) for(var i = 0; i < ids.length; i += ID_CHUNK) groups.push(ids.slice(i, i + ID_CHUNK));
+  else groups.push(null);
+  for(var g = 0; g < groups.length; g++){
+    var got = 0;
+    while(true){
+      var res = await build(groups[g]).range(got, got + PAGE - 1);
+      if(res.error) throw new Error(res.error.message);
+      var rows = res.data || [];
+      all = all.concat(rows);
+      got += rows.length;
+      if(!rows.length || (typeof res.count === "number" && got >= res.count)) break;
+    }
+  }
+  return all;
+}
+var COUNT_ALL = {count:"exact"};
+
 /* 교사 데이터 전체 로드 (RLS로 본인 데이터만 조회됨) */
 async function loadTeacherData(){
   var classRes = await sb.from("classes").select("*").order("created_at", {ascending:true});
@@ -3116,28 +3138,31 @@ async function loadTeacherData(){
   var classIds = classes.map(function(c){ return c.id; });
   var students = [], assignments = [], attempts = [], skillLevels = [], questions = [];
   if(classIds.length){
-    var stuRes = await sb.from("students")
-      .select("id,class_id,number,nickname,failed_attempts,locked_until,created_at")
-      .in("class_id", classIds);
-    if(stuRes.error) throw new Error(stuRes.error.message);
-    students = (stuRes.data || []).map(mapStudentRow);
+    students = (await fetchAllRows(function(ids){
+      return sb.from("students")
+        .select("id,class_id,number,nickname,failed_attempts,locked_until,created_at", COUNT_ALL)
+        .in("class_id", ids).order("id", {ascending:true});
+    }, classIds)).map(mapStudentRow);
 
-    var asRes = await sb.from("assignments").select("*")
-      .in("class_id", classIds).order("created_at", {ascending:true});
-    if(asRes.error) throw new Error(asRes.error.message);
-    assignments = (asRes.data || []).map(mapAssignmentRow);
+    assignments = (await fetchAllRows(function(ids){
+      return sb.from("assignments").select("*", COUNT_ALL).in("class_id", ids)
+        .order("created_at", {ascending:true}).order("id", {ascending:true});
+    }, classIds)).map(mapAssignmentRow);
+    assignments.sort(function(a, b){ return a.createdAt - b.createdAt; });
 
     if(assignments.length){
-      var aqRes = await sb.from("assignment_questions").select("*")
-        .in("assignment_id", assignments.map(function(a){ return a.id; }))
-        .order("sort_order", {ascending:true});
-      if(!aqRes.error){
+      try{
+        var aqRows = await fetchAllRows(function(ids){
+          return sb.from("assignment_questions").select("*", COUNT_ALL).in("assignment_id", ids)
+            .order("sort_order", {ascending:true}).order("assignment_id", {ascending:true})
+            .order("question_id", {ascending:true});
+        }, assignments.map(function(a){ return a.id; }));
         var byAssignment = {};
-        (aqRes.data || []).forEach(function(r){
+        aqRows.forEach(function(r){
           (byAssignment[r.assignment_id] = byAssignment[r.assignment_id] || []).push(r.question_id);
         });
         assignments.forEach(function(as){ as.questionIds = byAssignment[as.id] || []; });
-      }
+      }catch(e){ /* 문항 연결을 못 읽어도 나머지 화면은 보여준다 */ }
     }
 
     var studentIds = students.map(function(s){ return s.id; });
@@ -3145,30 +3170,37 @@ async function loadTeacherData(){
       var studentClassMap = {};
       students.forEach(function(s){ studentClassMap[s.id] = s.classId; });
 
-      var sessRes = await sb.from("sessions").select("*").in("student_id", studentIds);
       var sessionMap = {};
-      if(!sessRes.error) (sessRes.data || []).forEach(function(r){ sessionMap[r.id] = r; });
+      try{
+        (await fetchAllRows(function(ids){
+          return sb.from("sessions").select("*", COUNT_ALL).in("student_id", ids)
+            .order("id", {ascending:true});
+        }, studentIds)).forEach(function(r){ sessionMap[r.id] = r; });
+      }catch(e){ sessionMap = {}; }
 
-      var atRes = await sb.from("attempts").select("*").in("student_id", studentIds)
-        .order("submitted_at", {ascending:true});
-      if(atRes.error) throw new Error(atRes.error.message);
-      attempts = (atRes.data || []).map(function(r){
+      attempts = (await fetchAllRows(function(ids){
+        return sb.from("attempts").select("*", COUNT_ALL).in("student_id", ids)
+          .order("submitted_at", {ascending:true}).order("id", {ascending:true});
+      }, studentIds)).map(function(r){
         return mapAttemptRow(r, studentClassMap, sessionMap);
       });
+      attempts.sort(function(a, b){ return a.submittedAt - b.submittedAt; });
 
-      var skRes = await sb.from("skill_levels").select("*").in("student_id", studentIds);
-      if(!skRes.error){
-        skillLevels = (skRes.data || []).map(function(r){
+      try{
+        skillLevels = (await fetchAllRows(function(ids){
+          return sb.from("skill_levels").select("*", COUNT_ALL).in("student_id", ids)
+            .order("student_id", {ascending:true}).order("type_id", {ascending:true});
+        }, studentIds)).map(function(r){
           return {studentId:r.student_id, typeId:r.type_id,
             level:r.level || 0, levelUpCount:r.level_up_count || 0};
         });
-      }
+      }catch(e){ skillLevels = []; }
     }
   }
-  var qRes = await sb.from("questions").select("*")
-    .eq("teacher_id", sbUser.id).order("created_at", {ascending:true});
-  if(qRes.error) throw new Error(qRes.error.message);
-  questions = (qRes.data || []).map(normalizeBankQuestion);
+  questions = (await fetchAllRows(function(){
+    return sb.from("questions").select("*", COUNT_ALL).eq("teacher_id", sbUser.id)
+      .order("created_at", {ascending:true}).order("id", {ascending:true});
+  })).map(normalizeBankQuestion);
 
   DB = emptyDB();
   DB.teachers = [{id:sbUser.id, username:sbUser.email, name:sbUser.email, demo:false}];
