@@ -2655,14 +2655,169 @@ function generatedWeakTypes(studentId, allAttempts, limit){
     .filter(function(w){ return !!TYPE_MAP[w.typeId]; })
     .slice(0, limit || 3);
 }
+
+/* ---------- 학생 연습: 문항 은행 ----------
+   운영 모드는 서버가 문항을 골라 정답 없이 보내 준다.
+   데모 모드는 이 브라우저의 문항 은행을 쓰고, 비어 있으면 예전 자동 생성 문제를 쓴다. */
+var practiceUnits = [];      /* [{grade, unit, unit_id, type_ids, count}] */
+var practiceError = "";
+var practiceLoading = false;
+var UNIT_ORDER = ["소인수분해","최대공약수와 최소공배수","정수와 유리수","정수와 유리수의 계산",
+  "문자의 사용과 식의 계산","일차방정식","일차방정식의 활용","좌표평면과 그래프","정비례와 반비례"];
+function sortPracticeUnits(units){
+  function rank(u){ var i = UNIT_ORDER.indexOf(u.unit); return i < 0 ? 999 : i; }
+  return units.slice().sort(function(a, b){
+    return a.grade - b.grade || rank(a) - rank(b)
+      || String(a.unit_id).localeCompare(String(b.unit_id), undefined, {numeric:true})
+      || String(a.unit).localeCompare(String(b.unit)); });
+}
+function localPracticeUnits(){
+  var map = {};
+  (DB.questions || []).forEach(function(q){
+    var k = q.grade + "|" + q.unit;
+    var u = map[k] = map[k] || {grade:q.grade, unit:q.unit, unit_id:q.unitId, type_ids:[], count:0};
+    if(u.type_ids.indexOf(q.typeId) < 0) u.type_ids.push(q.typeId);
+    u.count++;
+  });
+  return sortPracticeUnits(Object.keys(map).map(function(k){ return map[k]; }));
+}
+function currentPracticeUnits(){ return DB_MODE ? practiceUnits : localPracticeUnits(); }
+function useBankPractice(){ return DB_MODE || (DB.questions || []).length > 0; }
+async function loadPracticeUnits(){
+  practiceUnits = []; practiceError = "";
+  try{
+    var res = await rpc("student_practice_units", {
+      p_class_code:studentCreds.code, p_number:studentCreds.number, p_pin:studentCreds.pin });
+    if(!res || !res.ok) throw new Error("units_failed");
+    practiceUnits = sortPracticeUnits(res.units || []);
+  }catch(e){
+    practiceError = "연습 문항을 불러오지 못했습니다. 잠시 후 다시 들어오거나 선생님께 알려 주세요.";
+  }
+}
+/* 연습할 문항이 있는 학년만 고르게 한다 */
+function practiceGrades(){
+  var seen = {};
+  currentPracticeUnits().forEach(function(u){ seen[u.grade] = 1; });
+  return Object.keys(seen).map(Number).sort();
+}
+function practiceGradeOr(g){
+  var gs = practiceGrades();
+  return gs.indexOf(g) >= 0 ? g : (gs[0] || 1);
+}
+function practiceGradeOptions(cur){
+  return practiceGrades().map(function(g){
+    return '<option value="' + g + '"' + (cur === g ? ' selected' : '') + '>중' + g + '</option>';
+  }).join("");
+}
+function practiceTypeIds(){
+  var seen = {};
+  currentPracticeUnits().forEach(function(u){ (u.type_ids || []).forEach(function(t){ seen[t] = 1; }); });
+  return seen;
+}
+function practiceWeakTypes(studentId, limit){
+  if(!useBankPractice()) return generatedWeakTypes(studentId, DB.attempts, limit);
+  var has = practiceTypeIds();
+  return weakTypes(studentId, DB.attempts, Number.MAX_SAFE_INTEGER)
+    .filter(function(w){ return has[w.typeId]; }).slice(0, limit || 3);
+}
+function pickLocalPractice(mode, opt){
+  var pool = shuffle(Math.random, DB.questions || []);
+  if(mode === "free") return pool.filter(function(q){
+    return q.grade === opt.grade && q.unit === opt.unit; }).slice(0, opt.count);
+  if(mode === "weak") return pool.filter(function(q){
+    return !opt.typeIds.length || opt.typeIds.indexOf(q.typeId) >= 0; }).slice(0, opt.count);
+  var out = [];
+  localPracticeUnits().filter(function(u){ return u.grade === opt.grade; }).forEach(function(u){
+    out = out.concat(pool.filter(function(q){
+      return q.grade === u.grade && q.unit === u.unit; }).slice(0, opt.count)); });
+  return out;
+}
+async function startBankPractice(title, quizMode, mode, opt){
+  if(practiceLoading) return;
+  practiceLoading = true;
+  render();
+  try{
+    var questions;
+    if(DB_MODE){
+      var res = await rpc("student_get_practice", {
+        p_class_code:studentCreds.code, p_number:studentCreds.number, p_pin:studentCreds.pin,
+        p_mode:mode, p_grade:opt.grade || null, p_unit:opt.unit || null,
+        p_type_ids:opt.typeIds && opt.typeIds.length ? opt.typeIds : null, p_count:opt.count });
+      if(!res || !res.ok) throw new Error(studentAuthErrorText(res));
+      questions = (res.questions || []).map(normalizeBankQuestion);
+    }else questions = pickLocalPractice(mode, opt);
+    practiceLoading = false;
+    if(!questions.length){
+      setMsg("info","지금 연습할 수 있는 문항이 없습니다. 아직 풀지 않은 과제가 있으면 과제를 먼저 풀어 보세요.");
+      render(); return;
+    }
+    startQuiz(title, quizMode, null, questions, false);
+  }catch(e){
+    practiceLoading = false;
+    setMsg("err","연습 문항을 불러오지 못했습니다. 잠시 후 다시 시도하세요. (" + (e && e.message ? e.message : e) + ")");
+    render();
+  }
+}
+var _generatedDiagnostic = startDiagnostic, _generatedFreePractice = startFreePractice;
+startDiagnostic = function(){
+  if(!useBankPractice()) return _generatedDiagnostic();
+  var g = parseInt(document.getElementById("diagGrade").value, 10) || 1;
+  return startBankPractice("중" + g + " 진단평가", "diagnostic", "diagnostic", {grade:g, count:2});
+};
+startFreePractice = function(){
+  if(!useBankPractice()) return _generatedFreePractice();
+  var g = parseInt(document.getElementById("freeGrade").value, 10) || 1;
+  var unit = document.getElementById("freeUnit").value;
+  return startBankPractice(unit + " 자유 연습", "free", "free", {grade:g, unit:unit, count:10});
+};
 startWeakPractice = function(){
-  var weak = generatedWeakTypes(auth.studentId, DB.attempts, 3);
+  var weak = practiceWeakTypes(auth.studentId, 3);
+  if(useBankPractice())
+    return startBankPractice("약한 유형 연습", "weak", "weak",
+      {typeIds:weak.map(function(w){ return w.typeId; }), count:10});
   var pool = weak.length ? weak.map(function(w){ return w.typeId; }) : ALL_TYPE_IDS;
   var questions = [];
   for(var i = 0; i < 10; i++)
     questions.push(generateQuestion(pool[i % pool.length], Math.random));
   startQuiz("약한 유형 연습", "weak", null, questions, false);
 };
+function practiceCardHTML(student){
+  var bank = useBankPractice();
+  var units = currentPracticeUnits();
+  var h = '<div class="card"><h2>연습하기</h2>';
+  if(bank && practiceError && DB_MODE)
+    return h + '<div class="msg err">' + esc(practiceError) + '</div></div>';
+  if(bank && !units.length)
+    return h + '<p class="sub">지금 연습할 수 있는 문항이 없습니다. 아직 풀지 않은 과제가 있으면 과제를 먼저 풀어 보세요.</p></div>';
+  var weak = practiceWeakTypes(student.id, 3);
+  var dg = bank ? practiceGradeOr(diagGrade) : diagGrade;
+  var fg = bank ? practiceGradeOr(freeGrade) : freeGrade;
+  var off = practiceLoading ? " disabled" : "";
+  return h
+    + '<p class="small-note">힌트를 본 문항은 스킬레벨업 판정에서 제외됩니다. 혼자 푼 문항만 레벨업에 반영돼요.'
+    + (bank ? ' 아직 풀지 않은 과제에 나온 문항은 연습에 나오지 않습니다.' : '') + '</p>'
+    + (practiceLoading ? '<div class="msg info">문항을 불러오는 중입니다.</div>' : '')
+    + '<div class="grid grid3">'
+    + '<div><h3>진단평가</h3><p class="sub">선택한 학년의 단원에서 2문제씩 냅니다.</p>'
+    + '<label for="diagGrade">학년 선택</label><select id="diagGrade" onchange="setDiagGrade(this.value)">'
+    + (bank ? practiceGradeOptions(dg) : gradeOptionsHTML(dg)) + '</select>'
+    + '<p style="margin:10px 0 0"><button onclick="startDiagnostic()"' + off + '>진단평가 시작</button></p></div>'
+    + '<div><h3>약한 유형 연습</h3><p class="sub">'
+    + (weak.length ? ("정답률이 낮은 유형 위주로 10문제를 냅니다. (" + weak.map(function(w){
+        return esc(typeInfoOf(w.typeId).typeName) + " " + Math.round(w.pct) + "%"; }).join(", ") + ")")
+      : "아직 기록이 적어 전 단원에서 골고루 10문제를 냅니다. 진단평가를 먼저 풀어 보세요.")
+    + '</p><button onclick="startWeakPractice()"' + off + '>약한 유형 연습 시작</button></div>'
+    + '<div><h3>단원별 자유 연습</h3><p class="sub">학년과 단원을 골라 최대 10문제를 풉니다.</p>'
+    + '<label for="freeGrade">학년 선택</label><select id="freeGrade" onchange="setFreeGrade(this.value)">'
+    + (bank ? practiceGradeOptions(fg) : gradeOptionsHTML(fg)) + '</select>'
+    + '<label for="freeUnit">단원 선택</label><select id="freeUnit">'
+    + (bank
+        ? units.filter(function(u){ return u.grade === fg; }).map(function(u){
+            return '<option value="' + esc(u.unit) + '">' + esc(u.unit) + '</option>'; }).join("")
+        : unitsOfGrade(fg).map(function(u){ return '<option value="' + u.id + '">' + esc(u.name) + '</option>'; }).join(""))
+    + '</select><p style="margin:10px 0 0"><button onclick="startFreePractice()"' + off + '>자유 연습 시작</button></p></div>'
+    + '</div></div>';
+}
 
 /* ---------- 저장소: 운영 모드에서는 localStorage에 쓰지 않음 ---------- */
 emptyDB = function(){
@@ -3374,6 +3529,8 @@ function studentAuthErrorText(res){
       + (until ? " " + until + " 이후에 다시 시도하거나," : "")
       + " 선생님께 PIN 재발급을 요청하세요.";
   }
+  if(res && res.error === "question_in_assignment")
+    return "연습 중인 문항이 새 과제에 포함되어 제출할 수 없습니다. 그만 풀기를 누르고 과제를 먼저 풀어 주세요.";
   if(res && (res.error === "invalid_assignment" || res.error === "invalid_question"))
     return "선생님이 과제를 바꾸었거나 삭제해서 제출할 수 없습니다. 선생님께 알려 주세요.";
   return "반 코드, 번호, PIN 중 맞지 않는 것이 있습니다. 로그인 카드를 확인하세요.";
@@ -3421,6 +3578,7 @@ async function loadStudentState(){
       level:r.level || 0, levelUpCount:r.level_up_count || 0};
   });
   rebuildMetaRegistry();
+  await loadPracticeUnits();
   return state;
 }
 teacherLogin = async function(ev){
@@ -3926,7 +4084,13 @@ assignmentsHTML = function(cls){
   var students = studentsOf(cls.id);
   var assignments = assignmentsOf(cls.id);
   var today = fmtDate(Date.now());
-  var h = '<div class="card"><h2>과제 출제 (자동 생성 문항)</h2>'
+  var h = "";
+  if(DB_MODE){
+    h = '<div class="card"><h2>과제 출제</h2>'
+      + '<p class="sub">과제는 문항 은행의 문항으로 출제합니다. 학기·단원·수준을 고른 뒤 직접 고르거나 무작위로 선택하세요.</p>'
+      + '<p style="margin:0"><button onclick="setTeacherTab(\'bank\')">문항 은행에서 출제하기</button></p></div>';
+  }else{
+  h = '<div class="card"><h2>과제 출제 (자동 생성 문항)</h2>'
     + '<p class="sub">문항 은행에 등록한 문항으로 과제를 내려면 「문항 은행」 탭에서 문항을 선택해 출제하세요.</p>'
     + '<form onsubmit="return createAssignment(event)">'
     + '<label for="asTitle">과제 제목 (비우면 단원명으로 자동 지정)</label>'
@@ -3941,6 +4105,7 @@ assignmentsHTML = function(cls){
     + '<div><label for="asDue">마감일</label>'
     + '<input id="asDue" type="date" value="' + fmtDate(Date.now() + 7 * 86400000) + '" required></div></div>'
     + '<p style="margin:16px 0 0"><button type="submit">과제 출제하기</button></p></form></div>';
+  }
   h += '<div class="card"><h2>출제된 과제 (' + assignments.length + '개)</h2>';
   if(!assignments.length) h += '<p class="sub">아직 출제한 과제가 없습니다.</p>';
   assignments.slice().reverse().forEach(function(as){
@@ -3960,7 +4125,8 @@ assignmentsHTML = function(cls){
     var typeName = as.typeId ? typeInfoOf(as.typeId).typeName : "전체 유형";
     h += '<div class="assign"><div class="grow"><b>' + esc(as.title) + '</b> '
       + (as.demo ? '<span class="badge demo">데모</span> ' : "")
-      + (as.source === "bank" ? '<span class="badge bank">문항 은행</span> ' : "")
+      + (as.source === "bank" ? '<span class="badge bank">문항 은행</span> '
+          : DB_MODE ? '<span class="badge todo">자동 생성 (이전 방식)</span> ' : "")
       + (overdue ? '<span class="badge over">마감 지남</span>' : '<span class="badge done">진행 중</span>')
       + '<div class="meta">' + esc(unitNameOf(as.unitId)) + " · " + esc(typeName)
       + ' · ' + as.count + '문항 · 마감 ' + esc(as.dueDate) + '</div>'
@@ -4524,26 +4690,7 @@ studentHTML = function(){
         + overdueRows.map(assignRowHTML).join("") + '</details>';
   }
   h += '</div>';
-  var weak = generatedWeakTypes(student.id, DB.attempts, 3);
-  h += '<div class="card"><h2>연습하기</h2>'
-    + '<p class="small-note">힌트를 본 문항은 스킬레벨업 판정에서 제외됩니다. 혼자 푼 문항만 레벨업에 반영돼요.</p>'
-    + '<div class="grid grid3">'
-    + '<div><h3>진단평가</h3><p class="sub">선택한 학년의 단원에서 2문제씩 냅니다.</p>'
-    + '<label for="diagGrade">학년 선택</label><select id="diagGrade" onchange="setDiagGrade(this.value)">'
-    + gradeOptionsHTML(diagGrade) + '</select>'
-    + '<p style="margin:10px 0 0"><button onclick="startDiagnostic()">진단평가 시작</button></p></div>'
-    + '<div><h3>약한 유형 연습</h3><p class="sub">'
-    + (weak.length ? ("정답률이 낮은 유형 위주로 10문제를 냅니다. (" + weak.map(function(w){
-        return esc(typeInfoOf(w.typeId).typeName) + " " + Math.round(w.pct) + "%"; }).join(", ") + ")")
-      : "아직 기록이 적어 전 단원에서 골고루 10문제를 냅니다. 진단평가를 먼저 풀어 보세요.")
-    + '</p><button onclick="startWeakPractice()">약한 유형 연습 시작</button></div>'
-    + '<div><h3>단원별 자유 연습</h3><p class="sub">학년과 단원을 골라 10문제를 풉니다.</p>'
-    + '<label for="freeGrade">학년 선택</label><select id="freeGrade" onchange="setFreeGrade(this.value)">'
-    + gradeOptionsHTML(freeGrade) + '</select>'
-    + '<label for="freeUnit">단원 선택</label><select id="freeUnit">'
-    + unitsOfGrade(freeGrade).map(function(u){ return '<option value="' + u.id + '">' + esc(u.name) + '</option>'; }).join("")
-    + '</select><p style="margin:10px 0 0"><button onclick="startFreePractice()">자유 연습 시작</button></p></div>'
-    + '</div></div>';
+  h += practiceCardHTML(student);
   h += '<div class="card"><h2>유형별 스킬레벨</h2>'
     + '<p class="sub">한 유형에서 최근 5문제 중 4문제 이상 맞히면 레벨이 1 오릅니다. (최대 5레벨, 레벨은 내려가지 않습니다) 힌트를 본 문항은 판정에서 제외됩니다. 학년을 눌러 단원별 레벨을 펼쳐 보세요.</p>';
   var skillState = computeSkillState(DB.attempts.filter(function(a){
