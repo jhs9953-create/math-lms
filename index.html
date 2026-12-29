@@ -798,7 +798,7 @@ var UNITS=[
  }}
 ]},
 {id:"u6",grade:1,name:"기본 도형",types:[
- {id:"u6t1",name:"각의 관계",gen:function(rng){
+ {id:"u6t1",name:"점·선·각",gen:function(rng){
    var v=ri(rng,0,2);
    if(v===0){var a=ri(rng,15,75);
      return{q:"한 각의 크기가 "+a+"°일 때, 이 각의 여각의 크기는 몇 도인가요?",answer:90-a,
@@ -824,7 +824,7 @@ var UNITS=[
      hint:"동측내각의 합은 180°입니다.",
      solution:"180° - "+a+"° = "+(180-a)+"°입니다."};
  }},
- {id:"u6t3",name:"각의 이등분선",gen:function(rng){
+ {id:"u6t3",name:"위치 관계",gen:function(rng){
    var half=ri(rng,12,80),whole=half*2;
    if(rng()<0.5){
      return{q:"∠AOB = "+whole+"°이고 반직선 OC가 ∠AOB를 이등분할 때, ∠AOC의 크기는 몇 도인가요?",answer:half,
@@ -838,7 +838,7 @@ var UNITS=[
  }}
 ]},
 {id:"u7",grade:1,name:"작도와 합동",types:[
- {id:"u7t1",name:"합동인 도형의 대응변·대응각",gen:function(rng){
+ {id:"u7t1",name:"합동인 도형의 성질",gen:function(rng){
    if(rng()<0.5){
      var side=ri(rng,4,18);
      return{q:"△ABC ≡ △DEF이고 BC = "+side+" cm일 때, 변 EF의 길이는 몇 cm인가요?",answer:side,
@@ -850,7 +850,7 @@ var UNITS=[
      hint:"합동인 도형에서 대응각의 크기는 같습니다. B→E입니다.",
      solution:"∠B의 대응각은 ∠E이므로 ∠E = "+ang+"°입니다."};
  }},
- {id:"u7t2",name:"삼각형의 세 변의 길이",gen:function(rng){
+ {id:"u7t2",name:"작도와 삼각형",gen:function(rng){
    var a=ri(rng,3,12),b=a+ri(rng,1,10);
    if(rng()<0.5){
      return{q:"두 변의 길이가 "+a+" cm, "+b+" cm인 삼각형에서, 나머지 한 변의 길이가 될 수 있는 가장 큰 정수는 몇 cm인가요?",
@@ -861,7 +861,7 @@ var UNITS=[
      answer:b-a+1,hint:"가장 긴 변("+b+" cm)은 다른 두 변의 합보다 짧아야 합니다.",
      solution:"나머지 변은 "+b+" - "+a+" = "+(b-a)+"보다 길어야 하므로 가장 작은 정수는 "+(b-a+1)+" cm입니다."};
  }},
- {id:"u7t3",name:"대응 관계 찾기",gen:function(rng){
+ {id:"u7t3",name:"삼각형의 합동 조건",gen:function(rng){
    /* △ABC ≡ △EFD : A→E, B→F, C→D */
    var v=ri(rng,0,2);
    if(v===0){var ab=ri(rng,4,16);
@@ -879,7 +879,7 @@ var UNITS=[
  }}
 ]},
 {id:"u8",grade:1,name:"평면도형의 성질",types:[
- {id:"u8t1",name:"다각형의 내각과 외각",gen:function(rng){
+ {id:"u8t1",name:"다각형",gen:function(rng){
    var v=ri(rng,0,2);
    if(v===0){var n=ri(rng,5,12);
      return{q:""+n+"각형의 내각의 크기의 합은 몇 도인가요?",answer:(n-2)*180,
@@ -895,7 +895,7 @@ var UNITS=[
      hint:"내각의 합을 꼭짓점 수로 나누세요.",
      solution:"180° × ("+k+"-2) ÷ "+k+" = "+inner+"°입니다."};
  }},
- {id:"u8t2",name:"부채꼴의 호의 길이와 넓이",gen:function(rng){
+ {id:"u8t2",name:"원과 부채꼴",gen:function(rng){
    var r=pick(rng,[3,4,5,6,8,10]),deg=pick(rng,[30,45,60,90,120,180]);
    var pi=3.14;
    if(rng()<0.5){
@@ -927,7 +927,7 @@ var UNITS=[
  }}
 ]},
 {id:"u9",grade:1,name:"입체도형의 성질",types:[
- {id:"u9t1",name:"각기둥·각뿔의 구성 요소",gen:function(rng){
+ {id:"u9t1",name:"다면체와 회전체",gen:function(rng){
    var n=ri(rng,3,10),prism=rng()<0.5;
    var what=pick(rng,["꼭짓점","모서리","면"]);
    var ans;
@@ -976,7 +976,7 @@ var UNITS=[
  }}
 ]},
 {id:"u10",grade:1,name:"자료의 정리와 해석",types:[
- {id:"u10t1",name:"평균",gen:function(rng){
+ {id:"u10t1",name:"대푯값",gen:function(rng){
    if(rng()<0.5){
      var mean=ri(rng,6,15),data=[];
      var offsets=shuffle(rng,[-3,-1,0,1,3]);
@@ -993,7 +993,7 @@ var UNITS=[
      hint:"다섯 수의 합은 평균 × 5입니다.",
      solution:"합은 "+mean2+" × 5 = "+(mean2*5)+"이므로 □ = "+(mean2*5)+" - "+known.reduce(function(s,x){return s+x;},0)+" = "+missing+"입니다."};
  }},
- {id:"u10t2",name:"중앙값",gen:function(rng){
+ {id:"u10t2",name:"도수분포와 그래프",gen:function(rng){
    var n=pick(rng,[5,7]),base=ri(rng,3,15),data=[];
    for(var i=0;i<n;i++)data.push(base+ri(rng,0,20));
    var sorted=data.slice().sort(function(x,y){return x-y;});
@@ -1003,7 +1003,7 @@ var UNITS=[
      hint:"자료를 작은 값부터 순서대로 나열한 뒤 가운데 값을 찾으세요.",
      solution:"크기순으로 나열하면 "+sorted.join(", ")+" 이므로 중앙값은 "+median+"입니다."};
  }},
- {id:"u10t3",name:"최빈값과 상대도수",gen:function(rng){
+ {id:"u10t3",name:"상대도수",gen:function(rng){
    if(rng()<0.5){
      var mode=ri(rng,4,15),others=[];
      while(others.length<3){var v=ri(rng,2,20);if(v!==mode&&others.indexOf(v)<0)others.push(v);}
@@ -2882,7 +2882,8 @@ var practiceUnits = [];      /* [{grade, unit, unit_id, type_ids, count}] */
 var practiceError = "";
 var practiceLoading = false;
 var UNIT_ORDER = ["소인수분해","최대공약수와 최소공배수","정수와 유리수","정수와 유리수의 계산",
-  "문자의 사용과 식의 계산","일차방정식","일차방정식의 활용","좌표평면과 그래프","정비례와 반비례"];
+  "문자의 사용과 식의 계산","일차방정식","일차방정식의 활용","좌표평면과 그래프","정비례와 반비례",
+  "기본 도형","위치 관계","작도와 합동","다각형","원과 부채꼴","다면체와 회전체","입체도형의 겉넓이와 부피","자료의 정리와 해석"];
 function sortPracticeUnits(units){
   function rank(u){ var i = UNIT_ORDER.indexOf(u.unit); return i < 0 ? 999 : i; }
   return units.slice().sort(function(a, b){
@@ -2967,6 +2968,9 @@ async function startBankPractice(title, quizMode, mode, opt){
       questions = (res.questions || []).map(normalizeBankQuestion);
     }else questions = pickLocalPractice(mode, opt);
     practiceLoading = false;
+    if(mode === "diagnostic") questions = questions.map(function(q, i){ return [q, i]; }).sort(function(a, b){   /* 단원 순서대로 */
+      return UNIT_ORDER.indexOf(a[0].unit) - UNIT_ORDER.indexOf(b[0].unit) || a[1] - b[1]; }).map(function(x){ return x[0]; });
+    if(opt.semester) questions = questions.filter(function(q){ return semesterOfUnit(q.unitId) === opt.semester; });
     if(!questions.length){
       setMsg("info","지금 연습할 수 있는 문제가 없습니다. 아직 풀지 않은 과제가 있으면 과제를 먼저 풀어 보세요.");
       render(); return;
@@ -2982,7 +2986,8 @@ var _generatedDiagnostic = startDiagnostic, _generatedFreePractice = startFreePr
 startDiagnostic = function(){
   if(!useBankPractice()) return _generatedDiagnostic();
   var g = parseInt(document.getElementById("diagGrade").value, 10) || 1;
-  return startBankPractice("중" + g + " 진단평가", "diagnostic", "diagnostic", {grade:g, count:2});
+  var sem = practiceSemesters(g).length > 1 ? practiceSemesterOf(g) : "";
+  return startBankPractice("중" + g + (sem ? " " + sem + "학기" : "") + " 진단평가", "diagnostic", "diagnostic", {grade:g, count:2, semester:sem});
 };
 startFreePractice = function(){
   if(!useBankPractice()) return _generatedFreePractice();
@@ -5322,6 +5327,13 @@ function quizReviewHTML(){
   h += '</div>';
   return h;
 }
+/* 단위를 붙여 쓴 답(35°, 8cm, 12π cm²)에서 수만 남긴다. 서버는 수만 비교한다 */
+function cleanShortAnswer(input, prompt){
+  var raw = String(input).trim();
+  var v = raw.replace(/^[a-z]\s*=\s*/i, "").replace(/\s*(cm\s*(²|³|\^?\s*[23])?|㎝|㎠|㎤|°|º|도|명|개|배|점|쌍|분|시간|회|%)\s*$/i, "").trim();
+  if(/a\$?의 값만 쓰시오/.test(String(prompt || ""))) v = v.replace(/\s*(π|pi|파이)\s*$/i, "").trim();
+  return /^[+\-−]?[\d.,\/\s]+$/.test(v) && /\d/.test(v) ? v.replace(/−/g, "-") : raw;
+}
 submitAnswer = async function(ev){
   ev.preventDefault();
   if(!quiz || quiz.answered || quiz.submitting) return false;
@@ -5341,7 +5353,7 @@ submitAnswer = async function(ev){
       setMsg("err","답 형식을 확인하세요. 숫자, 분수(1/2), √6/2, 2π 형태로 입력할 수 있습니다.");
       render(); return false;
     }
-    submitted = String(input).trim();
+    submitted = q.bank ? cleanShortAnswer(input, q.promptLatex) : String(input).trim();
   }
   var seconds = Math.min((Date.now() - quiz.startedAt) / 1000, QUESTION_TIME_CAP_SEC);
   if(q.bank){
@@ -5619,6 +5631,24 @@ function skillPaperHTML(student, cls, m){
           + '<b class="num">' + lv + '칸</b></li>'; }).join("")
     + '</ul></section>';
 }
+/* 연습 화면의 학기 선택. 두 학기 문제가 모두 있을 때만 나온다 */
+var pracSemester = "";
+function semesterOfUnit(unitId){ return UNIT_SEMESTER[unitId] || "1"; }
+function practiceSemesters(grade){
+  var seen = {};
+  currentPracticeUnits().forEach(function(u){ if(u.grade === grade) seen[semesterOfUnit(u.unit_id)] = 1; });
+  return Object.keys(seen).sort();
+}
+function practiceSemesterOf(grade){
+  var list = practiceSemesters(grade);
+  if(list.indexOf(pracSemester) >= 0) return pracSemester;
+  /* 고르지 않았으면 선생님이 지정한 단원 중 가장 뒤 학기 */
+  var me = auth && DB.students.filter(function(x){ return x.id === auth.studentId; })[0], cls = me && classById(me.classId);
+  var set = {}; ((cls && cls.unitIds) || []).forEach(function(id){ if(UNIT_MAP[id] && (UNIT_MAP[id].grade || 1) === grade) set[semesterOfUnit(id)] = 1; });
+  var best = list.filter(function(x){ return set[x]; });
+  return best.length ? best[best.length - 1] : (list[0] || "1");
+}
+function setPracSemester(v){ pracSemester = v; render(); }
 function startUnitPractice(i){
   var u = currentPracticeUnits()[i];
   if(u) startBankPractice(u.unit + " 자유 연습", "free", "free", {grade:u.grade, unit:u.unit, count:10});
@@ -5626,12 +5656,16 @@ function startUnitPractice(i){
 function studentPracticeHTML(student){
   if(!useBankPractice()) return '<div style="margin-bottom:16px">' + practiceCardHTML(student) + '</div>'; /* 데모: 문제 은행이 비어 있을 때 */
   var units = currentPracticeUnits();
-  var h = '<section class="panel" style="margin-bottom:16px"><div class="phead"><h2>연습하기</h2></div>';
+  var h = '<section class="panel" style="margin-bottom:16px"><div class="phead"><h2>연습하기</h2>';
+  var fg = practiceGradeOr(freeGrade), dg = practiceGradeOr(diagGrade), sems = practiceSemesters(fg);
+  if(sems.length > 1) h += '<div class="seg" role="group" aria-label="학기">' + sems.map(function(x){ var on = practiceSemesterOf(fg) === x;
+    return '<button class="' + (on ? "on" : "") + '" aria-pressed="' + on + '" onclick="setPracSemester(\'' + x + '\')">' + x + '학기</button>'; }).join("") + '</div>';
+  h += '</div>';
+  var inSem = function(u, g){ return u.grade === g && (practiceSemesters(g).length < 2 || semesterOfUnit(u.unit_id) === practiceSemesterOf(g)); };
   if(DB_MODE && practiceError) return h + '<div class="msg err" style="margin:0">' + esc(practiceError) + '</div></section>';
   if(!units.length) return h + '<p class="sub" style="margin:0">지금 연습할 수 있는 문제가 없어요. 아직 풀지 않은 과제가 있으면 과제를 먼저 풀어 보세요.</p></section>';
   var off = practiceLoading ? " disabled" : "", weak = practiceWeakTypes(student.id, 3), grades = practiceGrades();
-  var dg = practiceGradeOr(diagGrade), fg = practiceGradeOr(freeGrade);
-  var nDiag = units.filter(function(u){ return u.grade === dg; }).reduce(function(s, u){ return s + Math.min(2, u.count); }, 0);
+  var nDiag = units.filter(function(u){ return inSem(u, dg); }).reduce(function(s, u){ return s + Math.min(2, u.count); }, 0);
   return h + (practiceLoading ? '<div class="msg info">문제를 불러오는 중입니다.</div>' : '')
     + '<div class="prac"><div>'
     + '<h3>진단평가</h3><p>단원마다 2문제씩, 모두 ' + nDiag + '문제예요.</p>'
@@ -5644,7 +5678,7 @@ function studentPracticeHTML(student){
     + '<button class="secondary" onclick="startWeakPractice()"' + off + '>약한 유형 연습 시작</button></div>'
     + '<div><h3>단원 골라 풀기</h3><p>단원을 누르면 최대 10문제가 바로 시작돼요. 덜 풀어 본 문제부터 나와요.</p>'
     + (grades.length > 1 ? '<label for="freeGrade">학년</label><select id="freeGrade" style="margin-bottom:10px" onchange="setFreeGrade(this.value)">' + practiceGradeOptions(fg) + '</select>' : '')
-    + '<div class="units">' + units.map(function(u, i){ return u.grade !== fg ? "" :
+    + '<div class="units">' + units.map(function(u, i){ return !inSem(u, fg) ? "" :
         '<button onclick="startUnitPractice(' + i + ')"' + off + '>' + esc(u.unit) + '</button>'; }).join("") + '</div>'
     + '<p style="margin:14px 0 0">힌트를 본 문제는 모눈이 채워지지 않아요.</p></div></div></section>';
 }
@@ -6159,8 +6193,10 @@ function competeHTML(){
         return '<option value="' + d[0] + '"' + (chForm.diff === d[0] ? " selected" : "") + '>' + d[1] + '</option>'; }).join("") + '</select></div></div>'
     + '<fieldset><legend>참여할 반</legend><div class="units-pick">' + st.classes.map(function(c){ return '<label class="' + (chForm.cls[c.id] ? "on" : "") + '"><input type="checkbox"' + (chForm.cls[c.id] ? " checked" : "")
         + ' onchange="toggleCh(\'cls\',\'' + c.id + '\',this.checked)">' + esc(c.name) + '</label>'; }).join("") + '</div></fieldset>'
-    + '<fieldset><legend>단원 (고르지 않으면 전체)</legend><div class="units-pick">' + order.map(function(u, i){ return '<label class="' + (chForm.units[u.k] ? "on" : "") + '"><input type="checkbox"' + (chForm.units[u.k] ? " checked" : "")
-        + ' onchange="toggleCh(\'units\',chUnitKeys[' + i + '],this.checked)">' + esc(u.unit) + '</label>'; }).join("") + '</div></fieldset>'
+    + ["1","2"].map(function(x){ var list = order.map(function(u, i){ return semesterOfUnit(u.unit_id) !== x ? "" : '<label class="' + (chForm.units[u.k] ? "on" : "") + '"><input type="checkbox"' + (chForm.units[u.k] ? " checked" : "")
+        + ' onchange="toggleCh(\'units\',chUnitKeys[' + i + '],this.checked)">' + esc(u.unit) + '</label>'; }).join("");
+        return list ? '<fieldset><legend>' + x + '학기 단원</legend><div class="units-pick">' + list + '</div></fieldset>' : ''; }).join("")
+    + '<p class="small-note" style="margin:8px 0 14px;font-size:13.5px">단원을 고르지 않으면 모든 단원에서 문제를 뽑습니다.</p>'
     + '<div class="row"><button type="submit"' + (competeBusy ? " disabled" : "") + '>도전 만들기</button><span class="small-note" style="font-size:14px">조건에 맞는 문제 ' + chPool().length + '개에서 무작위로 고릅니다.</span></div></form>';
   chUnitKeys = order.map(function(u){ return u.k; });
   h += '</section><section class="panel"><div class="phead"><h2>도전 ' + st.challenges.length + '개</h2></div>';
