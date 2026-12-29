@@ -3369,6 +3369,8 @@ function studentAuthErrorText(res){
       + (until ? " " + until + " 이후에 다시 시도하거나," : "")
       + " 선생님께 PIN 재발급을 요청하세요.";
   }
+  if(res && (res.error === "invalid_assignment" || res.error === "invalid_question"))
+    return "선생님이 과제를 바꾸었거나 삭제해서 제출할 수 없습니다. 선생님께 알려 주세요.";
   return "반 코드, 번호, PIN 중 맞지 않는 것이 있습니다. 로그인 카드를 확인하세요.";
 }
 /* 학생 상태 로드: 과제(은행 문항 포함, 정답·해설 없음)·기록·지정 단원 */
