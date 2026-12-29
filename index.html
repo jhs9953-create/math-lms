@@ -364,6 +364,34 @@
     .choices{gap:7px;margin-bottom:10px}
     .choice{min-height:46px;padding:8px 14px}
   }
+  /* 도전·랭킹 */
+  .chal{border-top:1px solid var(--line);padding:16px 0 4px}
+  .phead+.chal,summary+.chal{border-top:none;padding-top:0}
+  .chal h3{margin:0;font-size:18px}.chal h4,.chalgrid h4{margin:0 0 8px;font-size:14px;color:var(--muted)}
+  .chal .d{margin:0 0 14px;font-size:15px}
+  .chal.open>button:not(.small){min-height:50px;font-size:16px;padding:10px 26px}
+  .chal>.small{margin-top:12px}
+  .chalgrid{display:grid;gap:18px 28px;margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+  .chalgrid>div{min-width:0}
+  .ranks{list-style:none;margin:0;padding:0}
+  .ranks li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 8px;border-radius:8px;font-size:15px}
+  .ranks li>i{font-style:normal;font-weight:800;text-align:center;width:30px;height:30px;line-height:30px;border-radius:50%;color:var(--muted)}
+  .ranks .r1>i{background:#f6c445;color:#4a3500}.ranks .r2>i{background:#c9d3db;color:#2b3a45}.ranks .r3>i{background:#e0a878;color:#4a2505}
+  .ranks small,.lanes small{display:block;font-size:12.5px;font-weight:400;color:var(--muted)}
+  .ranks b{text-align:right}
+  .ranks .mine,.lanes .mine{background:var(--skysoft)}
+  .lanes{list-style:none;margin:0;padding:0}
+  .lanes li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;align-items:center;padding:8px;border-radius:8px;font-size:15px}
+  .lanes .meter{grid-column:1/-1;order:3;height:12px;border-radius:6px}.lanes .meter i{border-radius:6px;background:#8fcdea}
+  .lanes .mine .meter i{background:var(--navy)}
+  .mine-score{margin:12px 0 0;padding:10px 14px;background:#eef6fb;border-radius:8px;font-size:15.5px}
+  .mine-score small{display:inline;margin-left:8px;color:var(--muted)}
+  .bigrank{font-size:76px;font-weight:800;line-height:1.1;margin:8px 0;color:var(--navy)}.bigrank small{font-size:28px}
+  .leagues{display:flex;flex-wrap:wrap;gap:12px 20px}
+  .leagues label{margin:0;display:flex;align-items:center;gap:10px;font-size:15px}
+  .leagues select{width:auto;min-height:40px}
+  fieldset{border:none;padding:0;margin:14px 0 4px;min-width:0}legend{font-size:13px;font-weight:700;color:#334155;padding:0;margin-bottom:6px}
+  .chq{padding-left:26px;margin:10px 0 0}.chq li{border-top:1px solid #e6eef4;padding:8px 0}.chq .q-stem{font-size:15px}.chq .q-fig{max-width:240px;margin-left:0}
 </style>
 </head>
 <body>
@@ -5250,8 +5278,8 @@ quizHTML = function(){
       + '<button type="submit"' + (quiz.submitting ? " disabled" : "") + '>' + submitLabel + '</button>'
       + (quiz.showHint || !q.hint ? "" : '<button type="button" class="secondary" onclick="showHint()">힌트 보기</button>')
       + '<button type="button" class="secondary" onclick="exitQuiz()">그만 풀기</button></div>'
-      + '<p class="small-note">' + (DB_MODE ? '답은 마지막 문제까지 기록한 뒤 한 번에 제출돼요. 중간에 나가면 저장되지 않아요.' : '')
-      + (quiz.mode === "weak" || quiz.mode === "free" ? ' 힌트를 보면 모눈이 채워지지 않아요.' : '') + '</p></div></form>';
+      + '<p class="small-note">' + (quiz.challengeId ? '마지막 문제까지 풀면 한 번에 제출돼요. 나갔다 와도 시간은 계속 흘러요.' : DB_MODE ? '답은 마지막 문제까지 기록한 뒤 한 번에 제출돼요. 중간에 나가면 저장되지 않아요.' : '')
+      + (!quiz.challengeId && (quiz.mode === "weak" || quiz.mode === "free") ? ' 힌트를 보면 모눈이 채워지지 않아요.' : '') + '</p></div></form>';
   }else{
     /* 데모 모드: 문제별 즉시 채점·해설 공개 */
     var fb = quiz.feedback;
@@ -5670,7 +5698,7 @@ studentHTML = function(){
   return topHTML('<h1>' + esc(student.nickname) + '</h1>', esc(cls.name) + ' ' + student.number + '번',
       '<button class="secondary" onclick="logout()">나가기</button>') + flashHTML()
     + '<div class="split a">' + studentTodoHTML(student, rows) + skillPaperHTML(student, cls, m) + '</div>'
-    + studentPastWorkHTML(rows) + studentPracticeHTML(student) + studentRecordHTML(student, m);
+    + studentCompeteHTML() + studentPastWorkHTML(rows) + studentPracticeHTML(student) + studentRecordHTML(student, m);
 };
 
 /* ---------- 교사: 공통 머리말 ---------- */
@@ -5682,7 +5710,7 @@ teacherHTML = function(){
     : '<h1>' + (cls ? esc(cls.name) : "중학교 수학 LMS") + '</h1>';
   var sub = cls ? '반 코드 <b class="num">' + cls.code + '</b>, 학생 ' + studentsOf(cls.id).length + '명' : esc(teacher ? teacher.name : "교사");
   var pending = teacherApprovals.filter(function(t){ return t.status === "pending"; }).length;
-  var tabs = [["dashboard","대시보드"],["assignments","과제"],["bank","문제 은행"],["manage","반·학생 관리"],["cards","로그인 카드"]]
+  var tabs = [["dashboard","대시보드"],["assignments","과제"],["bank","문제 은행"]].concat(DB_MODE ? [["compete","도전·랭킹"]] : []).concat([["manage","반·학생 관리"],["cards","로그인 카드"]])
     .concat(isAdminTeacher() ? [["approvals","교사 승인" + (pending ? " (" + pending + ")" : "")]] : []);
   var h = topHTML(title, sub, '<div class="row" style="flex-wrap:nowrap;gap:8px">'
       + (DB_MODE ? '<button class="secondary small" onclick="refreshTeacherData()">새로고침</button>' : '')
@@ -5695,6 +5723,7 @@ teacherHTML = function(){
   if(!cls) return h + '<div class="card"><h2>아직 만든 반이 없습니다</h2><p class="sub">반을 만들면 반 코드가 자동으로 발급됩니다.</p>' + createClassFormHTML() + '</div>';
   if(teacherTab === "dashboard") return h + dashboardHTML(cls);
   if(teacherTab === "manage") return h + manageHTML(cls);
+  if(teacherTab === "compete" && DB_MODE) return h + competeHTML();
   if(teacherTab === "assignments") return h + assignmentsHTML(cls);
   return h + loginCardsHTML(cls);
 };
@@ -5848,6 +5877,312 @@ var _setTeacherTab = setTeacherTab, _startQuizBase = startQuiz, _exitQuizBase = 
 setTeacherTab = function(tab){ _setTeacherTab(tab); toTop(); };
 startQuiz = function(){ _startQuizBase.apply(null, arguments); toTop(); };
 exitQuiz = async function(){ await _exitQuizBase(); toTop(); };
+
+
+/* ============================================================
+   도전·랭킹 (운영 모드 전용)
+   기간제 도전, 주간 랭킹, 반 대항전. 채점과 순위는 모두 서버가 정한다.
+   학생에게는 상위 5명과 자기 순위만 온다.
+   ============================================================ */
+var competeState = null;        /* 학생: 서버 상태. SQL 실행 전이면 null이라 화면에 나오지 않는다 */
+var rankView = "me";            /* 학생: 주간 랭킹 개인(me)·반(class) */
+var competeBusy = false;
+var teacherCompete = null, teacherCompeteError = "";
+var chForm = null;              /* 교사: 새 도전 입력값 */
+var teacherCompeteLastErr = "";
+var chOpen = {};                /* 교사: 펼친 도전 */
+
+function secText(s){
+  s = Math.max(0, Math.round(s || 0));
+  return s < 60 ? s + "초" : Math.floor(s / 60) + "분" + (s % 60 ? " " + (s % 60) + "초" : "");
+}
+function kstDay(iso, minus){   /* 한국 날짜로 "12월 30일" */
+  var d = new Date(Date.parse(iso) + 9 * 3600000 - (minus || 0));
+  return (d.getUTCMonth() + 1) + "월 " + d.getUTCDate() + "일";
+}
+function leftText(iso){
+  var h = (Date.parse(iso) - Date.now()) / 3600000;
+  if(h <= 0) return "끝났어요";
+  if(h < 1) return Math.max(1, Math.ceil(h * 60)) + "분 남았어요";
+  return h < 24 ? Math.floor(h) + "시간 남았어요" : Math.floor(h / 24) + "일 남았어요";
+}
+function competeErrorText(res){
+  var e = res && res.error;
+  return {challenge_not_found:"이 도전을 찾을 수 없어요. 선생님이 지웠을 수 있어요.", challenge_not_open:"아직 시작하지 않은 도전이에요.",
+    challenge_ended:"이미 끝난 도전이에요.", challenge_done:"이미 제출한 도전이에요. 한 번만 풀 수 있어요.",
+    challenge_not_ended:"정답과 해설은 도전이 끝난 뒤에 볼 수 있어요."}[e] || studentAuthErrorText(res);
+}
+/* 반끼리 비교하는 막대. unit: "%" 또는 "점" */
+function classBarsHTML(list, unit){
+  var top = unit === "%" ? 100 : Math.max.apply(null, list.map(function(c){ return Number(c.average) || 0; }).concat([1]));
+  return '<ul class="lanes num">' + list.map(function(c, i){
+    var v = Number(c.average) || 0;
+    return '<li class="' + (c.mine ? "mine" : "") + '"><span>' + esc(c.name) + (c.mine ? " (우리 반)" : "") + '<small>' + c.students + '명 중 ' + c.joined + '명 참여</small></span>'
+      + '<div class="meter"><i style="width:' + Math.min(100, v / top * 100) + '%"></i></div><b>' + (unit === "%" ? Math.round(v) + "점" : v + "점") + '</b></li>'; }).join("") + '</ul>';
+}
+function rankListHTML(top, value, sub){
+  return '<ol class="ranks num">' + top.map(function(t){
+    return '<li class="' + (t.me ? "mine" : "") + (t.rank <= 3 ? " r" + t.rank : "") + '"><i>' + t.rank + '</i><span>' + esc(t.nickname) + (t.me ? " (나)" : "")
+      + '<small>' + esc(t.class_name) + '</small></span><b>' + value(t) + (sub ? '<small>' + sub(t) + '</small>' : '') + '</b></li>'; }).join("") + '</ol>';
+}
+
+/* ---------- 학생 ---------- */
+async function loadCompete(){
+  competeState = null;
+  try{
+    var res = await rpc("student_compete_state", {p_class_code:studentCreds.code, p_number:studentCreds.number, p_pin:studentCreds.pin});
+    if(res && res.ok) competeState = res;
+  }catch(e){ /* compete.sql 실행 전이면 도전·랭킹을 보여 주지 않는다 */ }
+}
+var _loadStudentStateBase = loadStudentState;
+loadStudentState = async function(){
+  var state = await _loadStudentStateBase();
+  await loadCompete();
+  return state;
+};
+function setRankView(v){ rankView = v; render(); }
+function challengeCardHTML(c){
+  var done = c.my && c.my.submitted, open = c.status === "open", h = '<article class="chal ' + c.status + '">';
+  h += '<div class="phead"><h3>' + esc(c.title) + '</h3><p>' + (c.status === "upcoming" ? kstDay(c.starts_at) + '에 시작해요' : open ? leftText(c.ends_at) : '끝난 도전') + '</p></div>';
+  if(open && !done)
+    h += '<p class="d">' + c.question_count + '문제를 <b>한 번만</b> 풀 수 있어요. 많이 맞힌 순서로, 같으면 빨리 푼 순서로 순위가 정해져요.</p>'
+      + '<button onclick="startChallenge(\'' + c.id + '\')"' + (competeBusy ? " disabled" : "") + '>' + (c.my ? "이어서 도전하기" : "도전하기") + '</button>'
+      + (c.my ? '<p class="small-note" style="margin:8px 0 0">시간은 처음 시작했을 때부터 흐르고 있어요.</p>' : '');
+  if(done) h += '<p class="mine-score num"><b>' + c.question_count + '문제 중 ' + c.my.correct + '문제</b> 맞혔어요. '
+      + (c.my_rank ? c.joined + '명 중 <b>' + c.my_rank + '위</b>' : '') + '<small>' + secText(c.my.elapsed_sec) + ' 걸림</small></p>';
+  if(c.status !== "upcoming" && c.top.length)
+    h += '<div class="chalgrid"><div><h4>상위 5명</h4>' + rankListHTML(c.top, function(t){ return t.correct + "문제"; }, function(t){ return secText(t.elapsed_sec); }) + '</div>'
+      + (c.classes.length > 1 ? '<div><h4>반 대항전</h4>' + classBarsHTML(c.classes, "%") + '</div>' : '') + '</div>';
+  else if(open) h += '<p class="small-note" style="margin:12px 0 0">아직 제출한 사람이 없어요. 첫 번째 도전자가 되어 보세요.</p>';
+  if(c.status === "ended") h += '<button class="secondary small" onclick="reviewChallenge(\'' + c.id + '\')"' + (competeBusy ? " disabled" : "") + '>정답과 해설 보기</button>';
+  return h + '</article>';
+}
+function studentCompeteHTML(){
+  if(!DB_MODE || !competeState) return "";
+  var list = competeState.challenges || [], w = competeState.weekly;
+  if(!list.length && !w) return "";
+  var now = list.filter(function(c){ return c.status !== "ended"; }), old = list.filter(function(c){ return c.status === "ended"; })
+    .sort(function(a, b){ return a.ends_at < b.ends_at ? 1 : -1; });
+  var left = '<section class="panel"><div class="phead"><h2>친구들과 도전</h2></div>'
+    + (now.length ? now.map(challengeCardHTML).join("") : '<p class="sub" style="margin:0">지금 열린 도전이 없어요. 선생님이 도전을 열면 여기에 나타나요.</p>')
+    + (old.length ? '<details class="plain" style="margin-top:12px"><summary>끝난 도전 ' + old.length + '개</summary>' + old.map(challengeCardHTML).join("") + '</details>' : '') + '</section>';
+  var right = "";
+  if(w){
+    var lw = w.last_winner && w.last_winner.nicknames;
+    right = '<section class="panel"><div class="phead"><h2>이번 주 랭킹</h2><div class="seg" role="group" aria-label="랭킹 종류">'
+      + [["me","개인"],["class","반"]].map(function(v){ return '<button class="' + (rankView === v[0] ? "on" : "") + '" aria-pressed="' + (rankView === v[0]) + '" onclick="setRankView(\'' + v[0] + '\')">' + v[1] + '</button>'; }).join("") + '</div></div>'
+      + (rankView === "class"
+          ? classBarsHTML(w.classes, "점") + '<p class="small-note" style="margin:12px 0 0;font-size:13.5px">반 친구 모두의 점수를 더해 학생 수로 나눈 값이에요. 함께 풀수록 올라가요.</p>'
+          : (w.top.length ? rankListHTML(w.top, function(t){ return t.points + "점"; }) : '<p class="sub">이번 주에는 아직 점수를 얻은 사람이 없어요.</p>')
+            + '<p class="mine-score num">내 점수 <b>' + (w.my_points || 0) + '점</b>' + (w.my_rank ? ', <b>' + w.my_rank + '위</b>' : '') + '</p>'
+            + '<p class="small-note" style="margin:8px 0 0;font-size:13.5px">연습 문제를 이번 주 처음 풀었을 때 힌트 없이 맞히면 1점이에요. 월요일마다 새로 시작해요.</p>')
+      + (lw ? '<p class="small-note" style="margin:8px 0 0;font-size:13.5px">지난주 1위: <b>' + w.last_winner.nicknames.map(esc).join(", ") + '</b> ' + w.last_winner.points + '점</p>' : '') + '</section>';
+  }
+  return '<div class="split' + (right ? ' c' : '') + '">' + left + right + '</div>';
+}
+async function startChallenge(id){
+  if(competeBusy) return;
+  competeBusy = true; render();
+  try{
+    var res = await rpc("student_challenge_start", {p_class_code:studentCreds.code, p_number:studentCreds.number, p_pin:studentCreds.pin, p_challenge_id:id});
+    competeBusy = false;
+    if(!res || !res.ok){ var msg = competeErrorText(res); await loadCompete(); setMsg("err", msg); render(); return; }
+    var qs = (res.questions || []).map(normalizeBankQuestion);
+    if(!qs.length){ setMsg("err","이 도전에 문제가 없어요. 선생님께 알려 주세요."); render(); return; }
+    startQuiz(res.title, "free", null, qs, false);
+    quiz.challengeId = id; quiz.challengeStart = Date.now() - (res.elapsed_sec || 0) * 1000;
+    render();
+  }catch(e){ competeBusy = false; setMsg("err","도전을 시작하지 못했습니다. 잠시 후 다시 시도하세요."); render(); }
+}
+async function reviewChallenge(id){
+  if(competeBusy) return;
+  competeBusy = true; render();
+  try{
+    var res = await rpc("student_challenge_review", {p_class_code:studentCreds.code, p_number:studentCreds.number, p_pin:studentCreds.pin, p_challenge_id:id});
+    competeBusy = false;
+    if(!res || !res.ok){ setMsg("err", competeErrorText(res)); render(); return; }
+    var qs = (res.questions || []).map(normalizeBankQuestion);
+    startQuiz(res.title, "free", null, qs, false);
+    quiz.reviewOnly = true; quiz.finished = true;
+    quiz.pending = res.questions.map(function(q){ return {submitted_answer:q.my_answer || "풀지 않음"}; });
+    quiz.results = res.questions.map(function(q){ return {question_id:q.id, is_correct:q.my_correct, answer:q.answer, explanation_latex:q.explanation_latex}; });
+    render();
+  }catch(e){ competeBusy = false; setMsg("err","정답과 해설을 불러오지 못했습니다. 잠시 후 다시 시도하세요."); render(); }
+}
+var _submitQuizBase = submitQuizToServer;
+submitQuizToServer = async function(){
+  if(!quiz.challengeId) return _submitQuizBase();
+  quiz.submitting = true; render();
+  try{
+    var res = await rpc("student_challenge_submit", {p_class_code:studentCreds.code, p_number:studentCreds.number, p_pin:studentCreds.pin,
+      p_challenge_id:quiz.challengeId, p_answers:quiz.pending.map(function(p){ return {question_id:p.question_id, submitted_answer:p.submitted_answer}; })});
+    quiz.submitting = false;
+    if(!res || !res.ok){ setMsg("err", competeErrorText(res)); render(); return; }
+    quiz.challengeResult = res; quiz.correctCount = res.correct; quiz.submittedToServer = true; quiz.finished = true;
+    render(); toTop();
+  }catch(e){
+    quiz.submitting = false; setMsg("err","제출하지 못했습니다. 기록한 답은 남아 있으니 다시 제출해 보세요."); render();
+  }
+};
+var _quizHTMLBase = quizHTML;
+quizHTML = function(){
+  if(quiz.finished && quiz.reviewOnly)
+    return headerHTML(quiz.title, "끝난 도전의 정답과 해설이에요.") + '<p style="margin:0 0 14px"><button class="secondary" onclick="exitQuiz()">내 화면으로 돌아가기</button></p>' + quizReviewHTML();
+  if(quiz.finished && quiz.challengeResult){
+    var r = quiz.challengeResult;
+    return headerHTML(quiz.title, "") + '<section class="panel" style="text-align:center;padding:32px 20px"><h2>도전 완료!</h2>'
+      + (r.rank <= 5 ? '<p class="bigrank num">' + r.rank + '<small>위</small></p>' : '<p class="bigrank num">' + r.correct + '<small>문제 정답</small></p>')
+      + '<p style="font-size:18px;margin:0 0 4px">' + r.question_count + '문제 중 <b>' + r.correct + '문제</b>를 맞혔어요.</p>'
+      + '<p class="sub">지금까지 제출한 ' + r.joined + '명 중 ' + r.rank + '위예요. 걸린 시간은 ' + secText(r.elapsed_sec) + '이에요. 도전이 끝날 때까지 순위가 바뀔 수 있어요.</p>'
+      + '<p class="sub">정답과 해설은 ' + kstDay(r.ends_at, 1000) + '이 지나면 볼 수 있어요.</p><button onclick="exitQuiz()">내 화면으로 돌아가기</button></section>';
+  }
+  return _quizHTMLBase();
+};
+
+/* ---------- 교사 ---------- */
+async function loadTeacherCompete(){
+  teacherCompeteError = "";
+  try{ teacherCompete = await rpc("teacher_compete_state", {}); }
+  catch(e){ teacherCompete = null; teacherCompeteError = /compete_state|schema cache|function/i.test(String(e.message))
+    ? "도전·랭킹 기능을 쓰려면 Supabase에서 compete.sql을 먼저 실행하세요." : dbErrorMsg(e); }
+  if(auth && auth.role === "teacher" && teacherTab === "compete") render();
+}
+var _setTeacherTabCompete = setTeacherTab;
+setTeacherTab = function(tab){ if(tab === "compete"){ teacherCompete = null; loadTeacherCompete(); } _setTeacherTabCompete(tab); };
+var _refreshTeacherBase = refreshTeacherData;
+refreshTeacherData = async function(){ await _refreshTeacherBase(); if(teacherTab === "compete") await loadTeacherCompete(); };
+async function teacherCompeteCall(name, args, okMsg){
+  if(competeBusy) return false;
+  competeBusy = true;
+  var ok = false;
+  try{ await rpc(name, args); ok = true; if(okMsg) setMsg("ok", okMsg); }
+  catch(e){
+    var t = {invalid_title:"도전 이름을 1~60자로 적어 주세요.", invalid_period:"기간을 확인하세요. 끝나는 날은 오늘 이후이고, 최대 60일까지 할 수 있습니다.",
+      invalid_questions:"문제는 1~50개까지 고를 수 있습니다.", challenge_not_open:"진행 중인 도전이 아닙니다."};
+    var k = Object.keys(t).filter(function(x){ return String(e.message).indexOf(x) >= 0; })[0];
+    teacherCompeteLastErr = k ? t[k] : dbErrorMsg(e); setMsg("err", teacherCompeteLastErr);
+  }
+  competeBusy = false;
+  var keep = flashMsg; await loadTeacherCompete(); if(keep){ flashMsg = keep; render(); }
+  return ok;
+}
+function setLeague(id, v){ return teacherCompeteCall("teacher_set_league", {p_class_id:id, p_grade:v ? Number(v) : null}); }
+function endChallenge(id){ return teacherCompeteCall("teacher_end_challenge", {p_challenge_id:id}, "도전을 끝냈습니다. 5분 뒤부터 학생이 정답과 해설을 볼 수 있습니다."); }
+var _doConfirmCompete = doConfirm;
+doConfirm = function(key){
+  if(String(key).indexOf("delChallenge:") === 0){ cancelConfirm(); return teacherCompeteCall("teacher_delete_challenge", {p_challenge_id:key.slice(13)}, "도전을 삭제했습니다."); }
+  if(String(key).indexOf("endChallenge:") === 0){ cancelConfirm(); return endChallenge(key.slice(13)); }
+  return _doConfirmCompete(key);
+};
+function practiceBank(){ return myBankQuestions().filter(function(q){ return q.usage !== "eval"; }); }
+function newChForm(){
+  var league = teacherCompete.classes.filter(function(c){ return c.league_grade; }), cur = currentClass(), g = null;
+  league.forEach(function(c){ if(cur && c.id === cur.id) g = c.league_grade; });
+  if(g === null && league.length) g = league[0].league_grade;
+  var cls = {}; teacherCompete.classes.forEach(function(c){ if(league.length ? c.league_grade === g : cur && c.id === cur.id) cls[c.id] = 1; });
+  return {title:"", units:{}, diff:"", count:10, start:fmtDate(Date.now()), end:fmtDate(Date.now() + 6 * 86400000), cls:cls};
+}
+function chPool(){
+  return practiceBank().filter(function(q){
+    var k = q.grade + "|" + q.unit;
+    return (!Object.keys(chForm.units).length || chForm.units[k]) && (!chForm.diff || q.difficulty === chForm.diff); });
+}
+function readChForm(){
+  [["chTitle","title"],["chCount","count"],["chStart","start"],["chEnd","end"],["chDiff","diff"]].forEach(function(p){
+    var el = document.getElementById(p[0]); if(el) chForm[p[1]] = el.value; });
+}
+function toggleCh(kind, key, on){ readChForm(); if(on) chForm[kind][key] = 1; else delete chForm[kind][key]; render(); }
+function chDiffChange(){ readChForm(); render(); }
+async function createChallenge(ev){
+  ev.preventDefault(); readChForm();
+  var n = parseInt(chForm.count, 10), ids = Object.keys(chForm.cls);
+  if(!chForm.title.trim()){ setMsg("err","도전 이름을 적어 주세요."); render(); return false; }
+  if(!ids.length){ setMsg("err","참여할 반을 하나 이상 고르세요."); render(); return false; }
+  if(!(n >= 1 && n <= 50)){ setMsg("err","문제 수는 1~50 사이로 정하세요."); render(); return false; }
+  /* 참여하는 반에 과제로 내지 않은 문제를 먼저 고른다 */
+  var used = {}, spread = {};
+  ids.forEach(function(id){ var c = classById(id); if(c) Object.keys(assignedQuestionIds(c)).forEach(function(q){ used[q] = 1; }); });
+  (teacherCompete.challenges || []).forEach(function(c){ c.question_ids.forEach(function(q){ used[q] = 1; }); });
+  var pool = shuffle(Math.random, chPool());
+  if(pool.length < n){ setMsg("err","조건에 맞는 문제가 " + pool.length + "개뿐입니다. 단원을 늘리거나 문제 수를 줄이세요."); render(); return false; }
+  /* 단원이 고르게 섞이도록 순번을 매긴다 */
+  pool.sort(function(a, b){ return (used[a.id] || 0) - (used[b.id] || 0); });
+  pool.forEach(function(q){ var k = (used[q.id] ? "u" : "n") + q.unit; spread[k] = (spread[k] || 0) + 1; q._ord = (used[q.id] ? 1000 : 0) + spread[k]; });
+  var level = {"하":0,"중":1,"상":2};
+  var picked = pool.slice().sort(function(a, b){ return a._ord - b._ord; }).slice(0, n)
+    .sort(function(a, b){ return level[a.difficulty] - level[b.difficulty]; });
+  pool.forEach(function(q){ delete q._ord; });
+  var draft = chForm; chForm = null;   /* 성공하면 빈 양식으로 새로 그려진다 */
+  var ok = await teacherCompeteCall("teacher_create_challenge", {p_title:draft.title.trim(), p_start:draft.start, p_end:draft.end,
+    p_class_ids:ids, p_question_ids:picked.map(function(q){ return q.id; })}, "「" + draft.title.trim() + "」 도전을 만들었습니다.");
+  if(ok) toTop();
+  else { chForm = draft; var keep = teacherCompeteLastErr; if(keep) setMsg("err", keep); render(); }
+  return false;
+}
+function toggleChOpen(id){ chOpen[id] = !chOpen[id]; render(); }
+function boardTableHTML(rows, cols){
+  return '<div class="tablewrap"><table class="stu"><thead><tr><th>순위</th><th class="left">학생</th>' + cols.map(function(c){ return '<th>' + c[0] + '</th>'; }).join("") + '</tr></thead><tbody>'
+    + rows.map(function(r){ return '<tr><td><b>' + r.rank + '</b></td><td class="left">' + esc(r.nickname) + ' <span class="small-note">' + esc(r.class_name) + ' ' + r.number + '번</span></td>'
+        + cols.map(function(c){ return '<td>' + c[1](r) + '</td>'; }).join("") + '</tr>'; }).join("") + '</tbody></table></div>';
+}
+function competeHTML(){
+  if(teacherCompeteError) return '<section class="panel"><div class="msg err" style="margin:0">' + esc(teacherCompeteError) + '</div></section>';
+  if(!teacherCompete) return '<section class="panel"><p class="sub" style="margin:0">도전과 랭킹을 불러오는 중입니다.</p></section>';
+  if(!chForm) chForm = newChForm();
+  var st = teacherCompete, today = Date.now();
+  var h = '<section class="panel" style="margin-bottom:16px"><div class="phead"><h2>랭킹에 참여하는 반</h2><p>같은 학년으로 묶인 반끼리 겨룹니다.</p></div><div class="leagues">'
+    + st.classes.map(function(c){ return '<label for="lg-' + c.id + '">' + esc(c.name) + '<select id="lg-' + c.id + '" onchange="setLeague(\'' + c.id + '\',this.value)">'
+        + [["","참여 안 함"],["1","중1"],["2","중2"],["3","중3"]].map(function(o){ return '<option value="' + o[0] + '"' + (String(c.league_grade || "") === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></label>'; }).join("")
+    + '</div></section>';
+  if(!st.classes.length) return h + '<section class="panel"><p class="sub" style="margin:0">먼저 「반·학생 관리」에서 반을 만들어 주세요.</p></section>';
+  st.weekly.forEach(function(w){
+    var rows = w.board.filter(function(r){ return r.points > 0; });
+    h += '<section class="panel" style="margin-bottom:16px"><div class="phead"><h2>중' + w.grade + ' 이번 주 랭킹</h2><p>' + kstDay(w.from) + '부터 ' + kstDay(w.to, 1000) + '까지</p></div>'
+      + '<div class="chalgrid"><div><h4>반 대항전 (1인당 평균)</h4>' + classBarsHTML(w.classes, "점") + '</div><div><h4>개인 순위</h4>'
+      + (rows.length ? rankListHTML(rows.slice(0, 5), function(t){ return t.points + "점"; }) + (rows.length > 5 ? '<details class="plain" style="margin-top:10px"><summary>전체 ' + rows.length + '명 보기</summary>'
+          + boardTableHTML(rows, [["점수", function(r){ return r.points; }]]) + '</details>' : '') : '<p class="sub" style="margin:0">아직 점수를 얻은 학생이 없습니다.</p>')
+      + '</div></div><p class="small-note" style="margin:14px 0 0">연습과 진단평가 문제를 그 주에 처음 풀었을 때 힌트 없이 맞히면 1점입니다. 학생에게는 상위 5명과 자기 순위만 보입니다.</p></section>';
+  });
+  /* 새 도전 */
+  var units = {}, order = [];
+  practiceBank().forEach(function(q){ var k = q.grade + "|" + q.unit; if(!units[k]){ units[k] = {k:k, grade:q.grade, unit:q.unit, unit_id:q.unitId}; order.push(units[k]); } });
+  order = sortPracticeUnits(order);
+  h += '<section class="panel" style="margin-bottom:16px"><div class="phead"><h2>새 도전 만들기</h2><p>참여한 반 모두 같은 문제를 한 번씩 풉니다.</p></div>';
+  if(!order.length) h += '<p class="sub" style="margin:0">문제 은행에 연습용 문제가 있어야 도전을 만들 수 있습니다.</p>';
+  else h += '<form onsubmit="return createChallenge(event)"><label for="chTitle" style="margin-top:0">도전 이름</label>'
+    + '<input id="chTitle" maxlength="60" placeholder="예: 일차방정식 최강자전" value="' + esc(chForm.title) + '">'
+    + '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'
+    + '<div><label for="chStart">시작하는 날</label><input id="chStart" type="date" required value="' + chForm.start + '"></div>'
+    + '<div><label for="chEnd">끝나는 날</label><input id="chEnd" type="date" required value="' + chForm.end + '"></div>'
+    + '<div><label for="chCount">문제 수</label><input id="chCount" type="number" min="1" max="50" required value="' + esc(chForm.count) + '"></div>'
+    + '<div><label for="chDiff">수준</label><select id="chDiff" onchange="chDiffChange()">' + [["","섞어서"],["하","하"],["중","중"],["상","상"]].map(function(d){
+        return '<option value="' + d[0] + '"' + (chForm.diff === d[0] ? " selected" : "") + '>' + d[1] + '</option>'; }).join("") + '</select></div></div>'
+    + '<fieldset><legend>참여할 반</legend><div class="units-pick">' + st.classes.map(function(c){ return '<label class="' + (chForm.cls[c.id] ? "on" : "") + '"><input type="checkbox"' + (chForm.cls[c.id] ? " checked" : "")
+        + ' onchange="toggleCh(\'cls\',\'' + c.id + '\',this.checked)">' + esc(c.name) + '</label>'; }).join("") + '</div></fieldset>'
+    + '<fieldset><legend>단원 (고르지 않으면 전체)</legend><div class="units-pick">' + order.map(function(u, i){ return '<label class="' + (chForm.units[u.k] ? "on" : "") + '"><input type="checkbox"' + (chForm.units[u.k] ? " checked" : "")
+        + ' onchange="toggleCh(\'units\',chUnitKeys[' + i + '],this.checked)">' + esc(u.unit) + '</label>'; }).join("") + '</div></fieldset>'
+    + '<div class="row"><button type="submit"' + (competeBusy ? " disabled" : "") + '>도전 만들기</button><span class="small-note" style="font-size:14px">조건에 맞는 문제 ' + chPool().length + '개에서 무작위로 고릅니다.</span></div></form>';
+  chUnitKeys = order.map(function(u){ return u.k; });
+  h += '</section><section class="panel"><div class="phead"><h2>도전 ' + st.challenges.length + '개</h2></div>';
+  if(!st.challenges.length) h += '<p class="sub" style="margin:0">아직 만든 도전이 없습니다.</p>';
+  st.challenges.forEach(function(c){
+    var total = c.classes.reduce(function(s, k){ return s + k.students; }, 0), on = chOpen[c.id];
+    h += '<article class="chal"><div class="phead"><div><h3>' + esc(c.title) + ' <span class="badge ' + (c.status === "open" ? "done" : c.status === "ended" ? "todo" : "") + '">' + (c.status === "open" ? "진행 중" : c.status === "ended" ? "끝남" : "예정") + '</span></h3>'
+      + '<p>' + kstDay(c.starts_at) + '부터 ' + kstDay(c.ends_at, 1000) + '까지, ' + c.question_count + '문제, ' + total + '명 중 ' + c.board.length + '명 제출</p></div><div class="row">'
+      + '<button class="secondary small" aria-expanded="' + !!on + '" onclick="toggleChOpen(\'' + c.id + '\')">' + (on ? "접기" : "결과와 문제") + '</button>'
+      + (c.status === "open" ? confirmButton("endChallenge:" + c.id, "지금 끝내기", "이 도전을 지금 끝낼까요? 다시 열 수 없습니다.") : '')
+      + confirmButton("delChallenge:" + c.id, "삭제", "이 도전과 학생들의 도전 결과를 모두 지울까요? 되돌릴 수 없습니다.") + '</div></div>';
+    if(on){
+      var qs = c.question_ids.map(function(id){ return DB.questions.filter(function(q){ return q.id === id; })[0]; }).filter(Boolean);
+      h += '<div class="chalgrid"><div><h4>반 대항전 (100점 만점)</h4>' + classBarsHTML(c.classes, "%") + '</div><div><h4>개인 순위</h4>'
+        + (c.board.length ? boardTableHTML(c.board, [["맞힌 문제", function(r){ return r.correct + " / " + c.question_count; }], ["걸린 시간", function(r){ return secText(r.elapsed_sec); }]]) : '<p class="sub" style="margin:0">아직 제출한 학생이 없습니다.</p>')
+        + '</div></div><details style="margin-top:12px"><summary>나온 문제 ' + qs.length + '개</summary><ol class="chq">' + qs.map(function(q){ return '<li>' + bankQuestionBodyHTML(q) + '<p class="small-note">' + esc(q.unit) + ', ' + esc(q.difficulty) + ', 정답 ' + esc(q.qtype === "choice" ? q.answer + "번" : q.answer) + '</p></li>'; }).join("") + '</ol></details>';
+    }
+    h += '</article>';
+  });
+  return h + '</section>';
+}
+var chUnitKeys = [];
 
 /* ---------- 시작 ---------- */
 async function restoreStudentSession(){
