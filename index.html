@@ -2344,7 +2344,7 @@ function clearStudentSession(){
 }
 var lastIssuedPins = {};    /* 일괄 등록으로 발급된 PIN (이 세션에서만, 로그인 카드 표시용) */
 var bankSelected = {};      /* 문항 은행 선택 상태 {questionId:true} */
-var bankFilter = {grade:"", semester:"", unit:"", difficulty:""}; /* 문항 은행 필터 */
+var bankFilter = {grade:"", semester:"", unit:"", difficulty:"", usage:""}; /* 문항 은행 필터 */
 /* 단원 코드 → 학기. 새 단원 코드를 쓰면 여기에 추가한다. */
 var UNIT_SEMESTER = {u1:"1",u2:"1",u3:"1",u4:"1",u5:"1",u6:"2",u7:"2",u8:"2",u9:"2",u10:"2",
   u11:"1",u12:"1",u13:"1",u14:"1",u15:"1",u16:"2",u17:"2",u18:"2",u19:"2",u20:"2",
@@ -2671,9 +2671,10 @@ function sortPracticeUnits(units){
       || String(a.unit_id).localeCompare(String(b.unit_id), undefined, {numeric:true})
       || String(a.unit).localeCompare(String(b.unit)); });
 }
+function localPracticePool(){ return (DB.questions || []).filter(function(q){ return q.usage !== "eval"; }); }
 function localPracticeUnits(){
   var map = {};
-  (DB.questions || []).forEach(function(q){
+  localPracticePool().forEach(function(q){
     var k = q.grade + "|" + q.unit;
     var u = map[k] = map[k] || {grade:q.grade, unit:q.unit, unit_id:q.unitId, type_ids:[], count:0};
     if(u.type_ids.indexOf(q.typeId) < 0) u.type_ids.push(q.typeId);
@@ -2721,7 +2722,7 @@ function practiceWeakTypes(studentId, limit){
     .filter(function(w){ return has[w.typeId]; }).slice(0, limit || 3);
 }
 function pickLocalPractice(mode, opt){
-  var pool = shuffle(Math.random, DB.questions || []);
+  var pool = shuffle(Math.random, localPracticePool());
   if(mode === "free") return pool.filter(function(q){
     return q.grade === opt.grade && q.unit === opt.unit; }).slice(0, opt.count);
   if(mode === "weak") return pool.filter(function(q){
@@ -3014,6 +3015,11 @@ function validateQuestionBank(data){
         fail("객관식 answer " + n + "번이 선지 범위(1~" + q.choices.length + ")를 벗어났습니다."); return;
       }
     }
+    /* 용도: 없으면 연습용 */
+    if(raw.usage !== undefined && raw.usage !== null && raw.usage !== "practice" && raw.usage !== "eval"){
+      fail("usage는 \"practice\"(연습용) 또는 \"eval\"(평가용)이어야 합니다."); return;
+    }
+    q.usage = raw.usage === "eval" ? "eval" : "practice";
     /* 선택 필드 */
     var optionalStrings = ["hint","explanation_latex","source_note"];
     for(var o = 0; o < optionalStrings.length; o++){
@@ -3054,6 +3060,7 @@ function normalizeBankQuestion(row){
     choices: row.choices || null,
     hint: row.hint || "",
     sourceNote: row.source_note !== undefined ? row.source_note : (row.sourceNote || ""),
+    usage: row.usage === "eval" ? "eval" : "practice",   /* 평가용은 연습에 나오지 않는다 */
     bank: true
   };
   /* answer/explanation은 교사·데모에서만 존재 (학생 상태에는 없음) */
@@ -3071,7 +3078,8 @@ function bankQuestionToRow(q, teacherId){
     points: q.points, qtype: q.qtype, prompt_latex: q.promptLatex,
     svg: q.svg || null, choices: q.choices || null,
     answer: q.answer, hint: q.hint || "",
-    explanation_latex: q.explanationLatex || "", source_note: q.sourceNote || ""
+    explanation_latex: q.explanationLatex || "", source_note: q.sourceNote || "",
+    usage: q.usage === "eval" ? "eval" : "practice"
   };
 }
 /* 주관식 채점: 숫자 동치(분수·소수·단위 허용) 우선, 아니면 문자열 정규화 비교 */
@@ -4219,7 +4227,8 @@ function bankQuestionFingerprint(q){
   ]);
 }
 function bankQuestionBadgesHTML(q){
-  return '<span class="badge score">' + esc(q.points) + '점</span> '
+  return (q.usage === "eval" ? '<span class="badge over">평가용</span> ' : '')
+    + '<span class="badge score">' + esc(q.points) + '점</span> '
     + '<span class="badge kind">' + (q.qtype === "choice" ? "객관식" : "주관식") + '</span> '
     + '<span class="badge">' + esc(q.difficulty) + '</span> '
     + '<span class="badge unitbadge">중' + esc(q.grade) + ' · ' + esc(q.unit)
@@ -4282,13 +4291,14 @@ function bankHTML(cls){
         '      "answer": "3",',
         '      "hint": "$y=ax+b$에서 기울기는 $a$입니다.",',
         '      "explanation_latex": "기울기는 $x$의 계수인 $2$입니다.",',
-        '      "source_note": "자체 제작"',
+        '      "source_note": "자체 제작",',
+        '      "usage": "practice"',
         '    }',
         '  ]',
         '}'
       ].join("\n")) + '</pre>'
     + '<p class="small-note">객관식 answer는 선지 번호 문자열(예: "3"), 주관식은 정답 값 문자열(예: "7/2")입니다. '
-    + '주관식 choices는 null로 두세요. svg에는 &lt;svg&gt;...&lt;/svg&gt; 문자열을 넣을 수 있으며, '
+    + '주관식 choices는 null로 두세요. usage는 practice(연습용) 또는 eval(평가용)이며, 생략하면 연습용입니다. svg에는 &lt;svg&gt;...&lt;/svg&gt; 문자열을 넣을 수 있으며, '
     + '스크립트·이벤트 속성은 자동으로 제거됩니다.</p>'
     + '</details>';
   if(bankImportReport){
@@ -4308,6 +4318,7 @@ function bankHTML(cls){
   }
   h += '</div>';
   var filtered = bankFilteredQuestions(questions);
+  var assignedIds = assignedQuestionIds(cls);
   h += '<div class="card"><div class="row between"><h2 style="margin:0">등록된 문항 (' + questions.length + '개)</h2>'
     + '<span class="small-note">' + selectedCount + '문항 선택됨</span></div>';
   if(!questions.length){
@@ -4318,6 +4329,9 @@ function bankHTML(cls){
       + '<button class="secondary small" onclick="selectFilteredBank(true)">표시된 ' + filtered.length + '문항 모두 선택</button>'
       + '<button class="secondary small" onclick="selectFilteredBank(false)">표시된 문항 선택 해제</button>'
       + '<button class="secondary small" onclick="selectAllBank(false)">선택 전체 해제</button>'
+      + (selectedCount
+          ? '<button class="secondary small" onclick="setSelectedUsage(\'eval\')">선택한 문항을 평가용으로</button>'
+            + '<button class="secondary small" onclick="setSelectedUsage(\'practice\')">연습용으로</button>' : '')
       + (selectedCount
           ? confirmButton("delSelectedQuestions", "선택한 " + selectedCount + "문항 삭제",
               "선택한 " + selectedCount + "문항을 삭제할까요? 이미 출제된 과제에서도 이 문항들이 빠집니다.")
@@ -4334,7 +4348,8 @@ function bankHTML(cls){
         + '<input type="checkbox" style="width:auto;min-height:auto;margin-top:4px" '
         + (bankSelected[q.id] ? "checked" : "")
         + ' onchange="toggleBankSelect(\'' + q.id + '\',this.checked)">'
-        + '<span><span class="badges" style="margin:0 0 6px">' + bankQuestionBadgesHTML(q) + '</span><br>'
+        + '<span><span class="badges" style="margin:0 0 6px">' + bankQuestionBadgesHTML(q)
+        + (assignedIds[q.id] ? ' <span class="badge todo">이 반에 출제함</span>' : '') + '</span><br>'
         + '<span class="small-note">' + esc(plainLatexSnippet(q.promptLatex, 90)) + '</span></span></label>'
         + (bankPreviewId === q.id ? bankPreviewHTML(q) : '')
         + '</div><div class="row">'
@@ -4350,7 +4365,7 @@ function bankHTML(cls){
     h += '<p class="sub">과제를 출제하려면 먼저 반을 만들어 주세요. 문항 등록은 반 없이도 할 수 있습니다.</p>';
   }else{
     h += '<p class="sub">현재 반: <b>' + esc(cls.name) + '</b> · 선택한 ' + selectedCount + '문항이 그대로 과제가 됩니다. '
-      + '학생에게는 정답과 해설이 제출 후에만 공개됩니다.</p>'
+      + '연습용 문항은 제출하면 바로, 평가용 문항은 마감일이 지난 뒤에 정답과 해설이 공개됩니다.</p>'
       + '<form onsubmit="return createBankAssignment(event)">'
       + '<label for="bankTitle">과제 제목</label>'
       + '<input id="bankTitle" placeholder="예: 일차함수 형성평가">'
@@ -4374,6 +4389,7 @@ function selectAllBank(on){
 function bankFilteredQuestions(questions){
   return questions.filter(function(q){
     if(bankFilter.grade && String(q.grade) !== bankFilter.grade) return false;
+    if(bankFilter.usage && q.usage !== bankFilter.usage) return false;
     if(bankFilter.semester && UNIT_SEMESTER[q.unitId] !== bankFilter.semester) return false;
     if(bankFilter.unit && q.unit !== bankFilter.unit) return false;
     if(bankFilter.difficulty && q.difficulty !== bankFilter.difficulty) return false;
@@ -4385,18 +4401,51 @@ function setBankFilter(key, value){
   if(key === "grade" || key === "semester") bankFilter.unit = "";
   render();
 }
-/* 필터에 맞고 아직 고르지 않은 문항 중에서 무작위로 추가 선택한다 */
+/* 이 반에 이미 과제로 낸 문항 */
+function assignedQuestionIds(cls){
+  var out = {};
+  if(cls) assignmentsOf(cls.id).forEach(function(as){
+    (as.questionIds || []).forEach(function(id){ out[id] = 1; }); });
+  return out;
+}
+/* 선택한 문항의 용도를 바꾼다 */
+async function setSelectedUsage(usage){
+  var ids = myBankQuestions().filter(function(q){ return bankSelected[q.id] && q.usage !== usage; })
+    .map(function(q){ return q.id; });
+  var name = usage === "eval" ? "평가용" : "연습용", done = 0;
+  if(!ids.length){ setMsg("info","선택한 문항이 이미 모두 " + name + "입니다."); render(); return; }
+  try{
+    for(var i = 0; i < ids.length; i += 100){
+      var part = ids.slice(i, i + 100);
+      if(DB_MODE){
+        var res = await sb.from("questions").update({usage:usage}).in("id", part);
+        if(res.error) throw new Error(res.error.message);
+      }
+      var set = {}; part.forEach(function(id){ set[id] = 1; });
+      DB.questions.forEach(function(q){ if(set[q.id]) q.usage = usage; });
+      done += part.length;
+    }
+    setMsg("ok", done + "문항을 " + name + "으로 바꿨습니다.");
+  }catch(e){ setMsg("err", (done ? done + "문항만 바꿨습니다. " : "") + dbErrorMsg(e)); }
+  save();
+  render();
+}
+/* 필터에 맞고 아직 고르지 않은 문항 중에서 무작위로 추가 선택한다.
+   이 반에 아직 출제하지 않은 문항을 먼저 고른다. */
 function pickRandomBank(){
   var n = parseInt(document.getElementById("bankPickCount").value, 10);
   if(!(n >= 1)){ setMsg("err","고를 문항 수를 1 이상으로 입력하세요."); render(); return; }
   bankPickCount = Math.min(n, 100);
   var pool = shuffle(Math.random, bankFilteredQuestions(myBankQuestions()).filter(function(q){
     return !bankSelected[q.id]; }));
+  var used = assignedQuestionIds(currentClass());
+  pool = pool.filter(function(q){ return !used[q.id]; }).concat(pool.filter(function(q){ return used[q.id]; }));
   var picked = pool.slice(0, bankPickCount);
   picked.forEach(function(q){ bankSelected[q.id] = true; });
   if(!picked.length) setMsg("info","조건에 맞는 문항을 이미 모두 선택했습니다.");
   else setMsg("ok", picked.length + "문항을 무작위로 추가 선택했습니다."
-    + (picked.length < bankPickCount ? " 조건에 맞는 문항이 더 없습니다." : ""));
+    + (picked.length < bankPickCount ? " 조건에 맞는 문항이 더 없습니다." : "")
+    + (picked.some(function(q){ return used[q.id]; }) ? " 이 반에 이미 출제한 문항도 포함되어 있습니다." : ""));
   render();
 }
 function selectFilteredBank(on){
@@ -4432,6 +4481,8 @@ function bankFilterHTML(questions, shownCount){
     + opts(units, bankFilter.unit, "전체 단원") + '</select></div>'
     + '<div><label for="bankDiff">수준</label><select id="bankDiff" onchange="setBankFilter(\'difficulty\',this.value)">'
     + opts(diffs, bankFilter.difficulty, "전체 수준") + '</select></div>'
+    + '<div><label for="bankUsage">용도</label><select id="bankUsage" onchange="setBankFilter(\'usage\',this.value)">'
+    + opts(["practice","eval"], bankFilter.usage, "전체 용도", function(u){ return u === "eval" ? "평가용" : "연습용"; }) + '</select></div>'
     + '</div>'
     + '<p class="small-note">전체 ' + questions.length + '문항 중 ' + shownCount + '문항 표시 중'
     + ' · 다른 조건으로 바꿔도 이미 선택한 문항은 유지됩니다.</p>';
@@ -4480,7 +4531,7 @@ async function importBankData(data){
       points:raw.points, qtype:raw.qtype, prompt_latex:raw.prompt_latex,
       svg:raw.svg, choices:raw.choices, answer:raw.answer,
       hint:raw.hint, explanation_latex:raw.explanation_latex,
-      source_note:raw.source_note
+      source_note:raw.source_note, usage:raw.usage
     });
   });
   /* 이미 등록된 문항·파일 안 중복은 건너뛴다 (같은 파일 재가져오기 방지) */
@@ -4545,8 +4596,14 @@ async function deleteSelectedBankQuestions(){
     .map(function(q){ return q.id; });
   if(!ids.length){ render(); return; }
   if(DB_MODE){
-    var res = await sb.from("questions").delete().in("id", ids);
-    if(res.error){ setMsg("err", dbErrorMsg(new Error(res.error.message))); render(); return; }
+    /* 주소 길이 제한에 걸리지 않도록 나눠서 지운다 */
+    for(var i = 0; i < ids.length; i += 100){
+      var res = await sb.from("questions").delete().in("id", ids.slice(i, i + 100));
+      if(res.error){
+        setMsg("err", (i ? i + "문항만 삭제했습니다. 새로고침 후 확인하세요. " : "") + dbErrorMsg(new Error(res.error.message)));
+        render(); return;
+      }
+    }
   }
   var idSet = {};
   ids.forEach(function(id){ idSet[id] = true; });
@@ -4971,7 +5028,7 @@ quizHTML = function(){
     + '<div class="progress"><i style="width:' + Math.round(quiz.idx / quiz.questions.length * 100) + '%"></i></div>';
   if(DB_MODE){
     h += '<p class="small-note">운영 모드에서는 모든 문항의 답을 기록한 뒤 한 번에 제출합니다. '
-      + '정답과 해설은 제출 후 결과 화면에서 공개됩니다. 중간에 나가면 기록한 답은 제출되지 않습니다.</p>';
+      + '정답과 해설은 제출 후 결과 화면에서 공개됩니다. (평가용 문항은 마감일이 지난 뒤 공개) 중간에 나가면 기록한 답은 제출되지 않습니다.</p>';
   }
   if(q.bank){
     h += '<div class="badges">' + bankQuestionBadgesHTML(q) + '</div>'
@@ -5038,6 +5095,7 @@ function quizReviewHTML(){
       + '<p class="small-note">내 답: <b>' + esc(mine) + '</b>'
       + (r.answer !== null && r.answer !== undefined && r.answer !== ""
           ? ' · 정답: <b>' + esc(r.answer) + '</b>' : '')
+      + (r.withheld ? ' · 정답과 해설은 마감일이 지난 뒤 다시 풀면 볼 수 있습니다.' : '')
       + '</p>'
       + ((r.explanation_latex || (!q.bank && q.solution))
           ? '<details><summary>해설 보기</summary><div class="sol-body">'
