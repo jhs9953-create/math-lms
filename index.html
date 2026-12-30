@@ -6409,12 +6409,16 @@ function chGrades(){
     if(!chForm.cls[c.id]) return; var g = c.league_grade || classGrade(classById(c.id)); if(g) set[g] = 1; });
   return Object.keys(set).length ? set : null;
 }
+/* 고른 단원이 있으면 학년과 상관없이 그 단원에서, 없으면 참여할 반의 학년 전체에서 뽑는다 */
 function chPool(){
-  var gs = chGrades();
+  var gs = chGrades(), any = Object.keys(chForm.units).length > 0;
   return practiceBank().filter(function(q){
-    if(gs && !gs[q.grade]) return false;
-    var k = q.grade + "|" + q.unit;
-    return (!Object.keys(chForm.units).some(function(x){ return !gs || gs[x.split("|")[0]]; }) || chForm.units[k]) && (!chForm.diff || q.difficulty === chForm.diff); });
+    return (any ? chForm.units[q.grade + "|" + q.unit] : !gs || gs[q.grade]) && (!chForm.diff || q.difficulty === chForm.diff); });
+}
+function chPoolNote(){
+  var gs = chGrades(), n = Object.keys(chForm.units).length;
+  if(n) return "고른 단원 " + n + "개에서만 문제를 뽑습니다.";
+  return "단원을 고르지 않으면 " + (gs ? Object.keys(gs).sort().map(function(g){ return "중" + g; }).join(", ") : "모든 학년") + (gs ? " 전체" : "") + "에서 문제를 뽑습니다." + (gs ? " 다른 학년 단원도 고를 수 있습니다." : "");
 }
 function readChForm(){
   [["chTitle","title"],["chCount","count"],["chStart","start"],["chEnd","end"],["chDiff","diff"]].forEach(function(p){
@@ -6476,7 +6480,6 @@ function competeHTML(){
   var units = {}, order = [];
   practiceBank().forEach(function(q){ var k = q.grade + "|" + q.unit; if(!units[k]){ units[k] = {k:k, grade:q.grade, unit:q.unit, unit_id:q.unitId}; order.push(units[k]); } });
   order = sortPracticeUnits(order);
-  var chG = chGrades();
   h += '<section class="panel" style="margin-bottom:16px"><div class="phead"><h2>새 도전 만들기</h2><p>참여한 반 모두 같은 문제를 한 번씩 풉니다.</p></div>';
   if(!order.length) h += '<p class="sub" style="margin:0">문제 은행에 연습용 문제가 있어야 도전을 만들 수 있습니다.</p>';
   else h += '<form onsubmit="return createChallenge(event)"><label for="chTitle" style="margin-top:0">도전 이름</label>'
@@ -6490,10 +6493,10 @@ function competeHTML(){
     + '<fieldset><legend>참여할 반</legend><div class="units-pick">' + st.classes.map(function(c){ return '<label class="' + (chForm.cls[c.id] ? "on" : "") + '"><input type="checkbox"' + (chForm.cls[c.id] ? " checked" : "")
         + ' onchange="toggleCh(\'cls\',\'' + c.id + '\',this.checked)">' + esc(c.name) + '</label>'; }).join("") + '</div></fieldset>'
     + order.map(function(u){ return semesterKeyOf(u.unit_id); }).filter(function(k, i, a){ return a.indexOf(k) === i; }).sort().map(function(x){
-        var list = order.map(function(u, i){ return semesterKeyOf(u.unit_id) !== x || (chG && !chG[u.grade]) ? "" : '<label class="' + (chForm.units[u.k] ? "on" : "") + '"><input type="checkbox"' + (chForm.units[u.k] ? " checked" : "")
+        var list = order.map(function(u, i){ return semesterKeyOf(u.unit_id) !== x ? "" : '<label class="' + (chForm.units[u.k] ? "on" : "") + '"><input type="checkbox"' + (chForm.units[u.k] ? " checked" : "")
         + ' onchange="toggleCh(\'units\',chUnitKeys[' + i + '],this.checked)">' + esc(u.unit) + '</label>'; }).join("");
         return list ? '<fieldset><legend>' + semesterLabel(x) + ' 단원</legend><div class="units-pick">' + list + '</div></fieldset>' : ''; }).join("")
-    + '<p class="small-note" style="margin:8px 0 14px;font-size:13.5px">단원을 고르지 않으면 위에 나온 모든 단원에서 문제를 뽑습니다. 참여할 반의 학년에 맞는 단원만 나옵니다.</p>'
+    + '<p class="small-note" style="margin:8px 0 14px;font-size:13.5px">' + chPoolNote() + '</p>'
     + '<div class="row"><button type="submit"' + (competeBusy ? " disabled" : "") + '>도전 만들기</button><span class="small-note" style="font-size:14px">조건에 맞는 문제 ' + chPool().length + '개에서 무작위로 고릅니다.</span></div></form>';
   chUnitKeys = order.map(function(u){ return u.k; });
   h += '</section><section class="panel"><div class="phead"><h2>도전 ' + st.challenges.length + '개</h2></div>';
