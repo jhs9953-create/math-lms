@@ -404,6 +404,33 @@
   .bankbar button{background:#fff;color:var(--navy);border-color:#fff}
   .pad-box .figrow{margin-top:8px;align-items:center}
   @media(max-width:899px){.pad-box canvas{height:360px}}
+  /* 오늘의 목표와 연속 학습 */
+  .daybox{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 36px;align-items:center;margin-bottom:16px;padding:16px 20px}
+  .goal{display:flex;align-items:center;gap:18px;min-width:0}.goal>svg{width:84px;height:84px;flex:none}
+  .goal h2{font-size:18px;margin:0 0 4px}.goal p,.streak p{margin:0;font-size:15.5px}
+  .goal circle{fill:none;stroke-width:9}.goal .bg{stroke:#dfe9ef}.goal .fg{stroke:var(--sky);stroke-linecap:round;animation:ring 1s cubic-bezier(.3,.7,.3,1) both}
+  .goal.done .fg{stroke:var(--leaf)}.goal text{font-size:25px;font-weight:800;fill:var(--navy)}.goal.done text{fill:#2f7a20}
+  @keyframes ring{from{stroke-dashoffset:var(--from)}}
+  .stamps{list-style:none;display:flex;gap:8px;margin:10px 0 0;padding:0}
+  .stamps li{width:44px;text-align:center;font-size:13px;color:var(--muted);position:relative}
+  .stamps i{display:grid;place-items:center;width:38px;height:38px;margin:0 auto 3px;border-radius:50%;border:2px dashed #bccdd8}
+  .stamps .today i{border-color:var(--sky)}.stamps .today span{font-weight:800;color:var(--navy)}
+  .stamps .on i{border:2px solid var(--sun);background:var(--sunsoft)}
+  .stamps svg{width:24px;height:24px;fill:none;stroke:var(--sun);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+  .stamps em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .stamps .thud{animation:thud .45s cubic-bezier(.2,.9,.3,1.2) both}
+  @keyframes thud{from{transform:scale(2.3) rotate(-18deg);opacity:0}60%{transform:scale(.88) rotate(3deg);opacity:1}}
+  .paper .fill{transform-box:fill-box;transform-origin:50% 100%;animation:fillup .8s cubic-bezier(.3,.7,.3,1) both}
+  @keyframes fillup{from{transform:scaleY(0)}}
+  #cheer{position:fixed;inset:0;z-index:50;pointer-events:none;overflow:hidden;display:flex;align-items:flex-start;justify-content:center}
+  #cheer p{margin:20px 16px 0;padding:13px 24px;border-radius:12px;background:var(--navy);color:#fff;font-size:17px;font-weight:700;line-height:1.5;text-align:center;white-space:pre-line;animation:cheer 4.1s both}
+  @keyframes cheer{0%{transform:translateY(-90px)}9%,90%{transform:none;opacity:1}100%{transform:none;opacity:0}}
+  #cheer i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:drop 2s linear both}
+  @keyframes drop{85%{opacity:1}to{transform:translate(var(--side),88vh) rotate(var(--turn));opacity:0}}
+  .howto{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14.5px}
+  .howto h3{margin:0 0 4px;font-size:15px}.howto p{margin:0}.howto ul{margin:6px 0 12px;padding-left:18px;color:var(--muted)}.howto li{margin:2px 0}
+  @media(max-width:820px){.daybox{grid-template-columns:minmax(0,1fr)}.stamps{justify-content:space-between;gap:2px}.stamps li{width:40px}}
+  @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important}#cheer p{animation:none}}
 </style>
 </head>
 <body>
@@ -1943,7 +1970,7 @@ function createClassFormHTML(){
   return '<form onsubmit="return createClass(event)"><div class="row">'
     +'<input id="newClassName" class="grow" placeholder="반 이름 (예: 1학년 2반)" required>'
     +'<button type="submit">반 만들기</button></div>'
-    +'<p class="small-note">반 코드 6자리는 자동으로 발급됩니다.</p></form>';
+    +'<p class="small-note">반 코드 6자리는 자동으로 발급되며, 만든 뒤에 원하는 코드로 바꿀 수 있습니다.</p></form>';
 }
 function createClass(ev){
   ev.preventDefault();
@@ -2953,7 +2980,7 @@ function practiceWeakTypes(studentId, limit){
   if(!useBankPractice()) return generatedWeakTypes(studentId, DB.attempts, limit);
   var has = practiceTypeIds();
   return weakTypes(studentId, DB.attempts, Number.MAX_SAFE_INTEGER)
-    .filter(function(w){ return has[w.typeId]; }).slice(0, limit || 3);
+    .filter(function(w){ return has[w.typeId] && w.pct < 100; }).slice(0, limit || 3);   /* 다 맞힌 유형은 약한 유형이 아니다 */
 }
 function pickLocalPractice(mode, opt){
   var pool = shuffle(Math.random, localPracticePool());
@@ -3397,11 +3424,11 @@ authHTML = function(){
     h += '<div class="card"><h2>학생 입장</h2>'
       + '<form onsubmit="return studentLogin(event)">'
       + '<label for="inClassCode">반 코드 (6자리)</label>'
-      + '<input id="inClassCode" inputmode="numeric" autocomplete="off" placeholder="예: 123456" required>'
+      + '<input id="inClassCode" inputmode="numeric" autocomplete="off" placeholder="선생님이 알려 준 숫자" value="' + esc(loginDraft.code == null ? lastClassCode() : loginDraft.code) + '" required>'
       + '<div class="grid grid2"><div><label for="inNumber">번호</label>'
-      + '<input id="inNumber" type="number" min="1" placeholder="예: 1" required></div>'
+      + '<input id="inNumber" type="number" min="1" placeholder="예: 1" value="' + esc(loginDraft.number) + '" required></div>'
       + '<div><label for="inPin">PIN (4자리)</label>'
-      + '<input id="inPin" inputmode="numeric" autocomplete="off" placeholder="예: 0001" required></div></div>'
+      + '<input id="inPin" inputmode="numeric" autocomplete="off" placeholder="숫자 4자리" required></div></div>'
       + '<p style="margin:16px 0 0"><button type="submit" style="width:100%">입장하기</button></p></form></div>';
   }else if(DB_MODE){
     h += '<div class="card"><h2>교사 로그인</h2>';
@@ -3737,11 +3764,16 @@ async function refreshTeacherData(){
 }
 
 /* ---------- 로그인/가입/로그아웃 ---------- */
+/* 틀렸을 때 반 코드와 번호는 남겨 두고, 이 기기에서 마지막으로 쓴 반 코드를 미리 채운다 */
+var loginDraft = {code:null, number:""};
+function lastClassCode(){ try{ return localStorage.getItem("mathlms_class_code") || ""; }catch(e){ return ""; } }
+function rememberClassCode(code){ loginDraft = {code:null, number:""}; try{ localStorage.setItem("mathlms_class_code", code); }catch(e){} }
 studentLogin = async function(ev){
   ev.preventDefault();
   var code = document.getElementById("inClassCode").value.trim();
   var number = parseInt(document.getElementById("inNumber").value, 10);
   var pin = document.getElementById("inPin").value.trim();
+  loginDraft = {code:code, number:number || ""};
   if(DB_MODE){
     try{
       var login = await rpc("student_login",
@@ -3752,7 +3784,7 @@ studentLogin = async function(ev){
       }
       studentCreds = {code:code, number:number, pin:pin};
       await loadStudentState();
-      saveStudentSession(studentCreds);
+      saveStudentSession(studentCreds); rememberClassCode(code);
       auth = {role:"student", studentId:login.student.id, classId:login.class.id, db:true};
       render();
     }catch(e){
@@ -3766,7 +3798,7 @@ studentLogin = async function(ev){
   var student = DB.students.filter(function(s){ return s.classId === cls.id && s.number === number; })[0];
   if(!student){ setMsg("err","이 반에 " + number + "번 학생이 없습니다. 번호를 확인하세요."); render(); return false; }
   if(student.pin !== pin){ setMsg("err","PIN이 맞지 않습니다. 로그인 카드를 확인하세요."); render(); return false; }
-  auth = {role:"student", studentId:student.id, classId:cls.id};
+  auth = {role:"student", studentId:student.id, classId:cls.id}; rememberClassCode(code);
   saveStudentSession({demo:true, studentId:student.id, classId:cls.id});
   render(); return false;
 };
@@ -3781,7 +3813,7 @@ function studentAuthErrorText(res){
     return "연습 중인 문제가 새 과제에 포함되어 제출할 수 없습니다. 그만 풀기를 누르고 과제를 먼저 풀어 주세요.";
   if(res && (res.error === "invalid_assignment" || res.error === "invalid_question"))
     return "선생님이 과제를 바꾸었거나 삭제해서 제출할 수 없습니다. 선생님께 알려 주세요.";
-  return "반 코드, 번호, PIN 중 맞지 않는 것이 있습니다. 로그인 카드를 확인하세요.";
+  return "반 코드, 번호, PIN 중 맞지 않는 것이 있습니다. 반 코드와 번호가 맞는지 보고 PIN을 다시 입력하세요.";
 }
 /* 학생 상태 로드: 과제(은행 문제 포함, 정답·해설 없음)·기록·지정 단원 */
 async function loadStudentState(){
@@ -4162,9 +4194,42 @@ function studentPinText(s){
   if(lastIssuedPins[s.id]) return lastIssuedPins[s.id];
   return null;
 }
+/* 반 코드를 선생님이 정한다 */
+var classCodeDraft = {};
+var saveClassCode = async function(ev){
+  ev.preventDefault();
+  var cls = currentClass(); if(!cls) return false;
+  var code = document.getElementById("classCodeInput").value.trim();
+  classCodeDraft[cls.id] = code;
+  if(!/^\d{6}$/.test(code)){ setMsg("err","반 코드는 숫자 6자리로 적어 주세요. 예: 270301"); render(); return false; }
+  if(code === cls.code){ setMsg("info","지금 쓰는 코드와 같습니다."); render(); return false; }
+  var same = myClasses().filter(function(c){ return c.code === code; })[0];
+  if(same){ setMsg("err","「" + same.name + "」 반이 이미 " + code + " 코드를 쓰고 있습니다. 다른 코드를 정해 주세요."); render(); return false; }
+  if(DB_MODE){
+    try{ await rpc("teacher_set_class_code", {p_class_id:cls.id, p_code:code}); }
+    catch(e){
+      var t = String(e && e.message);
+      setMsg("err", t.indexOf("class_code_taken") >= 0 ? "다른 선생님의 반이 이미 " + code + " 코드를 쓰고 있습니다. 다른 코드를 정해 주세요."
+        : /teacher_set_class_code|schema cache/.test(t) ? "반 코드를 바꾸려면 Supabase에서 class_code.sql을 먼저 실행하세요." : dbErrorMsg(e));
+      render(); return false;
+    }
+  }
+  cls.code = code; delete classCodeDraft[cls.id]; save();
+  setMsg("ok","「" + cls.name + "」 반 코드를 바꿨습니다. 새 코드는 " + code + "입니다. 학생들에게 새 코드를 알려 주세요. 번호와 PIN은 그대로입니다.");
+  render(); return false;
+};
+function classCodeHTML(cls){
+  var v = classCodeDraft[cls.id] == null ? cls.code : classCodeDraft[cls.id];
+  return '<div class="card"><h2>' + esc(cls.name) + ' 반 코드</h2>'
+    + '<p class="sub">외우기 쉬운 규칙으로 정하면 학생은 PIN만 기억하면 됩니다. 예: 27학년도 3학년 1반은 <b>270301</b></p>'
+    + '<form class="row" onsubmit="return saveClassCode(event)"><label for="classCodeInput" style="margin:0">반 코드 (숫자 6자리)</label>'
+    + '<input id="classCodeInput" class="num" inputmode="numeric" maxlength="6" autocomplete="off" required style="width:130px;font-size:18px;letter-spacing:.08em" value="' + esc(v) + '" oninput="classCodeDraft[\'' + cls.id + '\']=this.value">'
+    + '<button type="submit">코드 바꾸기</button></form>'
+    + '<p class="small-note" style="margin:10px 0 0">바꾸는 즉시 예전 코드로는 입장할 수 없고, 문제를 풀던 학생은 제출하지 못합니다. 학생이 접속하지 않은 시간에 바꾸세요.</p></div>';
+}
 manageHTML = function(cls){
   var students = studentsOf(cls.id);
-  var h = '<div class="card"><h2>새 반 만들기</h2>' + createClassFormHTML() + '</div>';
+  var h = classCodeHTML(cls) + '<div class="card"><h2>새 반 만들기</h2>' + createClassFormHTML() + '</div>';
   h += '<div class="card"><h2>' + esc(cls.name) + ' 학생 등록 <span class="badge">반 코드 ' + cls.code + '</span>'
     + (cls.demo ? ' <span class="badge demo">데모</span>' : "") + '</h2>'
     + '<p class="sub">한 줄에 한 명씩 붙여넣으세요. 「번호 별명」 형식이면 그 번호로, 별명만 쓰면 다음 번호가 자동으로 붙습니다. PIN 4자리는 자동으로 발급됩니다. 실명 대신 별명을 쓰는 것을 권합니다.'
@@ -5659,6 +5724,8 @@ function skillPaperHTML(student, cls, m){
   var state = computeSkillState(mine, cls.unitIds || []);
   var C = 24, rows = SKILL_MAX_LEVEL, cols = 0, sum = 0, max = 0;
   g.units.forEach(function(u){ cols += u.types.length + 1; });
+  /* 단원이 적은 학기도 칸 크기가 같도록 모눈종이의 폭을 맞춘다 */
+  var used = cols; cols = Math.max(cols, 20);
   var W = cols * C, H = (rows + 1) * C, cells = "", x = C / 2, grid = "";
   for(var i = 0; i < cols; i++) grid += "M" + (i * C + C / 2) + " 0V" + H;
   for(var j = 0; j <= rows + 1; j++) grid += "M0 " + (j * C) + "H" + W;
@@ -5671,7 +5738,8 @@ function skillPaperHTML(student, cls, m){
       var cx = off * C + C / 2 + k * C;
       for(var n = 0; n < rows; n++)
         cells += n < lv
-          ? '<rect x="' + (cx + 1.5) + '" y="' + (H - (n + 1) * C + 1.5) + '" width="' + (C - 3) + '" height="' + (C - 3) + '" rx="2" fill="' + (lv === rows ? "#0a4d8c" : "#0096d6") + '"/>'
+          ? (motion && n >= motion.cells[t.id] ? '<rect x="' + (cx + 1.5) + '" y="' + (H - (n + 1) * C + 1.5) + '" width="' + (C - 3) + '" height="' + (C - 3) + '" rx="2" fill="#fff" stroke="#b9d3e3"/>' : '')
+            + '<rect' + (motion && n >= motion.cells[t.id] ? ' class="fill" style="' + motionDelay(.5 + (n - motion.cells[t.id]) * .45) + '"' : '') + ' x="' + (cx + 1.5) + '" y="' + (H - (n + 1) * C + 1.5) + '" width="' + (C - 3) + '" height="' + (C - 3) + '" rx="2" fill="' + (lv === rows ? "#0a4d8c" : "#0096d6") + '"/>'
           : '<rect x="' + (cx + 1.5) + '" y="' + (H - (n + 1) * C + 1.5) + '" width="' + (C - 3) + '" height="' + (C - 3) + '" rx="2" fill="#fff" stroke="#b9d3e3"/>';
     });
     off += u.types.length + 1;
@@ -5686,7 +5754,8 @@ function skillPaperHTML(student, cls, m){
     + '<path d="M0 ' + H + 'H' + W + '" stroke="#12304a" stroke-width="2"/></svg>'
     + '<div class="names">' + g.units.map(function(u){
         return '<button style="flex-grow:' + (u.types.length + 1) + '" class="' + (u.id === sel.id ? "on" : "") + '" aria-pressed="' + (u.id === sel.id)
-          + '" onclick="setSkillUnit(\'' + u.id + '\')">' + esc(u.name) + '</button>'; }).join("") + '</div>'
+          + '" onclick="setSkillUnit(\'' + u.id + '\')">' + esc(u.name) + '</button>'; }).join("")
+      + (cols > used ? '<span style="flex:' + (cols - used) + ' 1 0" aria-hidden="true"></span>' : '') + '</div>'
     + '<ul class="types">' + sel.types.map(function(t){
         var lv = m.levels[t.id] || 0, w = (state.windows && state.windows[t.id]) || [];
         var dots = ""; for(var n = 0; n < 5; n++) dots += '<i class="' + (n < w.length ? (w[n] ? "o" : "x") : "") + '"></i>';
@@ -5721,7 +5790,7 @@ function startUnitPractice(i){
 function studentPracticeHTML(student){
   if(!useBankPractice()) return '<div style="margin-bottom:16px">' + practiceCardHTML(student) + '</div>'; /* 데모: 문제 은행이 비어 있을 때 */
   var units = currentPracticeUnits();
-  var h = '<section class="panel" style="margin-bottom:16px"><div class="phead"><h2>연습하기</h2>';
+  var h = '<section class="panel" id="practice" style="margin-bottom:16px"><div class="phead"><h2>연습하기</h2>';
   var fg = practiceGradeOr(freeGrade), dg = practiceGradeOr(diagGrade), sems = practiceSemesters(fg);
   if(sems.length > 1) h += '<div class="seg" role="group" aria-label="학기">' + sems.map(function(x){ var on = practiceSemesterOf(fg) === x;
     return '<button class="' + (on ? "on" : "") + '" aria-pressed="' + on + '" onclick="setPracSemester(\'' + x + '\')">' + x + '학기</button>'; }).join("") + '</div>';
@@ -5787,15 +5856,93 @@ function studentPastWorkHTML(rows){
     + (late.length ? '<details open><summary>마감이 지났지만 풀 수 있는 과제 ' + late.length + '개</summary>' + late.map(row).join("") + '</details>' : '')
     + (done.length ? '<details><summary>푼 과제 ' + done.length + '개</summary>' + done.map(row).join("") + '</details>' : '') + '</div>';
 }
+/* ---------- 학생: 오늘의 목표, 연속 학습, 새로 채운 칸 ----------
+   지난번에 본 상태를 이 기기에 적어 두고, 그 뒤로 달라진 것만 한 번 움직여 보여 준다. */
+var DAILY_GOAL = 10;
+var motion = null, motionMemory = {};
+function readSeen(id){
+  try{ var v = JSON.parse(localStorage.getItem("mathlms_seen_" + id)); if(v) return v; }catch(e){}
+  return motionMemory[id] || null;
+}
+function writeSeen(id, v){
+  motionMemory[id] = v;
+  try{ localStorage.setItem("mathlms_seen_" + id, JSON.stringify(v)); }catch(e){}
+}
+function studyDays(student){   /* 날짜 -> 그날 푼 문제 수 */
+  var out = {};
+  DB.attempts.forEach(function(a){ if(a.studentId === student.id){ var d = fmtDate(a.submittedAt); out[d] = (out[d] || 0) + 1; } });
+  return out;
+}
+function dayBefore(ts, n){ var d = new Date(ts); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return d.getTime(); }
+function streakOf(days, now){   /* 오늘(아직이면 어제)까지 이어진 날 수 */
+  var i = days[fmtDate(now)] ? 0 : 1, n = 0;
+  while(days[fmtDate(dayBefore(now, i))]){ n++; i++; }
+  return n;
+}
+function lessMotion(){ return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
+function updateMotion(student, m, days, now){
+  var sig = student.id + ":" + fmtDate(now) + ":" + DB.attempts.length;
+  if(motion && motion.sig === sig) return;
+  var today = fmtDate(now), count = days[today] || 0, seen = readSeen(student.id), before = seen && seen.day === today ? seen.count : 0;
+  motion = {sig:sig, t0:Date.now(), from:Math.min(before, count), count:count, cells:{}, stamp:!!seen && count > 0 && before === 0};
+  var gained = [], total = 0;
+  if(seen) Object.keys(m.levels).forEach(function(t){
+    var was = (seen.levels && seen.levels[t]) || 0, up = m.levels[t] - was;
+    if(up > 0 && TYPE_MAP[t]){ motion.cells[t] = was; gained.push(t); total += up; }
+  });
+  writeSeen(student.id, {day:today, count:count, levels:m.levels});
+  if(gained.length){   /* 새 칸이 있는 단원을 펼쳐 준다 */
+    var unit = TYPE_MAP[gained[0]].unit;
+    skillGroupKey = semesterKeyOf(unit.id); skillUnitId = unit.id;
+  }
+  var goal = !!seen && before < DAILY_GOAL && count >= DAILY_GOAL;
+  var text = gained.length === 1 ? "모눈 채우기: " + typeInfoOf(gained[0]).typeName + " " + total + "칸을 채웠어요!"
+    : gained.length ? "모눈 채우기: " + gained.length + "개 유형에서 " + total + "칸을 채웠어요!" : "";
+  if(goal) text = "오늘의 목표 " + DAILY_GOAL + "문제를 다 풀었어요!" + (text ? "\n" + text : "");
+  if(text) setTimeout(function(){ showCheer(text, goal); }, 250);
+}
+function motionDelay(sec){   /* 도중에 화면을 다시 그려도 처음부터 다시 움직이지 않게 한다 */
+  return "animation-delay:" + (sec - (motion ? (Date.now() - motion.t0) / 1000 : 0)).toFixed(2) + "s";
+}
+function showCheer(text, confetti){
+  var old = document.getElementById("cheer"); if(old) old.remove();
+  var el = document.createElement("div"); el.id = "cheer"; el.setAttribute("role", "status");
+  var b = document.createElement("p"); b.textContent = text; el.appendChild(b);
+  if(confetti && !lessMotion()) for(var i = 0; i < 44; i++){
+    var c = document.createElement("i");
+    c.style.cssText = "left:" + (Math.random() * 100).toFixed(1) + "%;background:" + ["#0096d6","#4b9b3a","#f6c445","#e07b12","#0a4d8c"][i % 5]
+      + ";animation-delay:" + (Math.random() * .5).toFixed(2) + "s;animation-duration:" + (1.7 + Math.random() * .9).toFixed(2) + "s;--turn:" + Math.round(360 + Math.random() * 540) + "deg;--side:" + Math.round(Math.random() * 120 - 60) + "px";
+    el.appendChild(c);
+  }
+  document.body.appendChild(el);
+  setTimeout(function(){ if(el.parentNode) el.remove(); }, 4200);
+}
+function todayHTML(days, now){
+  var count = motion.count, done = count >= DAILY_GOAL, R = 34, L = 2 * Math.PI * R;
+  var off = function(n){ return (L * (1 - Math.min(n, DAILY_GOAL) / DAILY_GOAL)).toFixed(1); };
+  var streak = streakOf(days, now), dow = (new Date(now).getDay() + 6) % 7, names = "월화수목금토일", stamps = "";
+  for(var i = 0; i < 7; i++){
+    var n = i <= dow ? days[fmtDate(dayBefore(now, dow - i))] || 0 : 0, isToday = i === dow;
+    stamps += '<li class="' + (n ? "on" : "") + (isToday ? " today" : "") + '"><i' + (n && isToday && motion.stamp ? ' class="thud" style="' + motionDelay(.5) + '"' : '') + '>'
+      + (n ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.3 4.3 8.7-9.3"/></svg>' : '') + '</i><span>' + (isToday ? "오늘" : names[i]) + '</span><em>' + (n ? n + "문제 풂" : i > dow ? "" : "풀지 않음") + '</em></li>';
+  }
+  return '<section class="panel daybox"><div class="goal' + (done ? " done" : "") + '"><svg viewBox="0 0 84 84" role="img" aria-label="오늘 ' + DAILY_GOAL + '문제 중 ' + count + '문제">'
+      + '<circle cx="42" cy="42" r="' + R + '" class="bg"/><circle cx="42" cy="42" r="' + R + '" class="fg" transform="rotate(-90 42 42)" stroke-dasharray="' + L.toFixed(1) + '" stroke-dashoffset="' + off(count) + '" style="--from:' + off(motion.from) + ';' + motionDelay(.2) + '"' + (count ? '' : ' visibility="hidden"') + '/>'
+      + '<text x="42" y="50" text-anchor="middle">' + count + '</text></svg><div><h2>오늘의 목표</h2><p>'
+      + (done ? '<b>' + DAILY_GOAL + '문제를 다 풀었어요!</b> 오늘 할 일을 해냈어요.' : count ? DAILY_GOAL + '문제 중 <b>' + count + '문제</b> 풀었어요. ' + (DAILY_GOAL - count) + '문제 남았어요.' : '오늘은 ' + DAILY_GOAL + '문제를 풀어 볼까요?') + '</p></div></div>'
+    + '<div class="streak"><p>' + (streak >= 2 ? '<b class="num">' + streak + '일째</b> 이어서 풀고 있어요.' + (days[fmtDate(now)] ? '' : ' 오늘도 이어 가 볼까요?')
+        : days[fmtDate(now)] ? '오늘 도장을 찍었어요. 내일도 풀면 2일째예요.' : streak === 1 ? '어제 도장을 찍었어요. 오늘 풀면 2일째예요.' : '문제를 풀면 오늘 칸에 도장이 찍혀요.') + '</p><ul class="stamps">' + stamps + '</ul></div></section>';
+}
 studentHTML = function(){
   var student = studentById(auth.studentId), cls = classById(auth.classId);
   if(!student || !cls){ auth = null; return authHTML(); }
   var assignments = assignmentsOf(cls.id), now = Date.now(), today = fmtDate(now);
   var m = studentMetrics(student, DB.attempts, assignments, 0, now, cls.unitIds || []);
+  var days = studyDays(student); updateMotion(student, m, days, now);
   var rows = assignments.slice().reverse().map(function(as){
     return {as:as, best:assignmentBestScore(student.id, as, DB.attempts), overdue:as.dueDate < today}; });
   return topHTML('<h1>' + esc(student.nickname) + '</h1>', esc(cls.name) + ' ' + student.number + '번',
-      '<button class="secondary" onclick="logout()">나가기</button>') + flashHTML()
+      '<button class="secondary" onclick="logout()">나가기</button>') + flashHTML() + todayHTML(days, now)
     + '<div class="split a">' + studentTodoHTML(student, rows) + skillPaperHTML(student, cls, m) + '</div>'
     + studentCompeteHTML() + studentPastWorkHTML(rows) + studentPracticeHTML(student) + studentRecordHTML(student, m);
 };
@@ -5984,6 +6131,7 @@ exitQuiz = async function(){ await _exitQuizBase(); toTop(); };
    학생에게는 상위 5명과 자기 순위만 온다.
    ============================================================ */
 var competeState = null;        /* 학생: 서버 상태. SQL 실행 전이면 null이라 화면에 나오지 않는다 */
+function goPractice(){ var el = document.getElementById("practice"); if(el) el.scrollIntoView({block:"start", behavior:lessMotion() ? "auto" : "smooth"}); }
 var rankView = "me";            /* 학생: 주간 랭킹 개인(me)·반(class) */
 var competeBusy = false;
 var teacherCompete = null, teacherCompeteError = "";
@@ -6071,10 +6219,12 @@ function studentCompeteHTML(){
     right = '<section class="panel"><div class="phead"><h2>이번 주 랭킹</h2><div class="seg" role="group" aria-label="랭킹 종류">'
       + [["me","개인"],["class","반"]].map(function(v){ return '<button class="' + (rankView === v[0] ? "on" : "") + '" aria-pressed="' + (rankView === v[0]) + '" onclick="setRankView(\'' + v[0] + '\')">' + v[1] + '</button>'; }).join("") + '</div></div>'
       + (rankView === "class"
-          ? classBarsHTML(w.classes, "점") + '<p class="small-note" style="margin:12px 0 0;font-size:13.5px">반 친구 모두의 점수를 더해 학생 수로 나눈 값이에요. 함께 풀수록 올라가요.</p>'
+          ? classBarsHTML(w.classes, "점") + '<p class="small-note" style="margin:12px 0 0;font-size:13.5px">반 친구 모두의 개인 점수를 더해 학생 수로 나눈 값이에요. 함께 풀수록 올라가요.</p>'
           : (w.top.length ? rankListHTML(w.top, function(t){ return t.points + "점"; }) : '<p class="sub">이번 주에는 아직 점수를 얻은 사람이 없어요.</p>')
             + '<p class="mine-score num">내 점수 <b>' + (w.my_points || 0) + '점</b>' + (w.my_rank ? ', <b>' + w.my_rank + '위</b>' : '') + '</p>'
-            + '<p class="small-note" style="margin:8px 0 0;font-size:13.5px">연습 문제를 이번 주 처음 풀었을 때 힌트 없이 맞히면 1점이에요. 월요일마다 새로 시작해요.</p>')
+            + '<div class="howto"><h3>점수 얻는 방법</h3><p>아래 「연습하기」에 있는 <b>진단평가, 약한 유형 연습, 단원 골라 풀기</b>는 모두 점수가 돼요. 힌트를 보지 않고 맞히면 한 문제에 1점이에요.</p>'
+              + '<ul><li>같은 문제는 이번 주에 처음 풀 때만 점수가 돼요.</li><li>과제와 도전은 이 랭킹에 들어가지 않아요.</li><li>월요일마다 0점부터 새로 시작해요.</li></ul>'
+              + '<button class="secondary small" onclick="goPractice()">연습하러 가기</button></div>')
       + (lw ? '<p class="small-note" style="margin:8px 0 0;font-size:13.5px">지난주 1위: <b>' + w.last_winner.nicknames.map(esc).join(", ") + '</b> ' + w.last_winner.points + '점</p>' : '') + '</section>';
   }
   return '<div class="split' + (right ? ' c' : '') + '">' + left + right + '</div>';
