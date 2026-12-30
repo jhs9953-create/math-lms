@@ -332,6 +332,7 @@
     .panel{padding:16px}.nowbox{padding:20px}
     .kpis .v{font-size:27px}
     .paper .names button{font-size:11.5px;padding:6px 1px}
+    .paper .seg{flex-wrap:wrap}.paper .seg button{flex:1 0 30%;white-space:nowrap}
     .types li{grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}
     .types b{order:1}.types .dots,.types .small-note{order:2;grid-column:1/-1}
     .ug{grid-template-columns:1fr}
@@ -5466,7 +5467,7 @@ quizHTML = function(){
       + (quiz.showHint || !q.hint ? "" : '<button type="button" class="secondary" onclick="showHint()">힌트 보기</button>')
       + '<button type="button" class="secondary" onclick="exitQuiz()">그만 풀기</button></div>'
       + '<p class="small-note">' + (quiz.challengeId ? '마지막 문제까지 풀면 한 번에 제출돼요. 나갔다 와도 시간은 계속 흘러요.' : DB_MODE ? '답은 마지막 문제까지 기록한 뒤 한 번에 제출돼요. 중간에 나가면 저장되지 않아요.' : '')
-      + (!quiz.challengeId && (quiz.mode === "weak" || quiz.mode === "free") ? ' 힌트를 보면 모눈이 채워지지 않아요.' : '') + '</p></div></form>';
+      + (!quiz.challengeId && (quiz.mode === "weak" || quiz.mode === "free") ? ' 힌트를 보면 레벨업에 들어가지 않아요.' : '') + '</p></div></form>';
   }else{
     /* 데모 모드: 문제별 즉시 채점·해설 공개 */
     var fb = quiz.feedback;
@@ -5814,11 +5815,11 @@ function skillPaperHTML(student, cls, m){
     });
     off += u.types.length + 1;
   });
-  return '<section class="panel paper"><div class="phead"><h2>모눈 채우기</h2>'
+  return '<section class="panel paper"><div class="phead"><h2>레벨업 모눈</h2>'
     + (groups.length > 1
         ? '<div class="seg">' + groups.map(function(x){ return '<button class="' + (x.key === g.key ? "on" : "") + '" onclick="setSkillGroup(\'' + x.key + '\')">' + x.label + '</button>'; }).join("") + '</div>'
         : '<p>' + g.label + '</p>')
-    + '</div><p class="small-note" style="margin:-6px 0 12px;font-size:14px">한 유형에서 최근 5문제 중 4문제를 맞히면 한 칸이 채워져요. 지금 <b>' + max + '칸 중 ' + sum + '칸</b>을 채웠어요.</p>'
+    + '</div><p class="small-note" style="margin:-6px 0 12px;font-size:14px">한 유형에서 최근 5문제 중 4문제를 맞히면 <b>레벨이 1 오르고</b> 모눈 한 칸이 채워져요. 유형마다 레벨 5까지 있어요. ' + g.label + '에서 지금까지 <b>' + sum + '번 레벨업</b>했어요.</p>'
     + '<svg viewBox="-1 -1 ' + (W + 2) + ' ' + (H + 2) + '" role="img" aria-label="' + esc(g.label) + ' 유형별 레벨: ' + max + '칸 중 ' + sum + '칸 채움">'
     + '<path d="' + grid + '" stroke="#d4e5f0" fill="none"/>' + cells
     + '<path d="M0 ' + H + 'H' + W + '" stroke="#12304a" stroke-width="2"/></svg>'
@@ -5826,16 +5827,16 @@ function skillPaperHTML(student, cls, m){
         return '<button style="flex-grow:' + (u.types.length + 1) + '" class="' + (u.id === sel.id ? "on" : "") + '" aria-pressed="' + (u.id === sel.id)
           + '" onclick="setSkillUnit(\'' + u.id + '\')">' + esc(u.name) + '</button>'; }).join("")
       + (cols > used ? '<span style="flex:' + (cols - used) + ' 1 0" aria-hidden="true"></span>' : '') + '</div>'
-    + '<div class="dotkey"><b>최근 5문제</b><span><i class="o"></i>맞힘</span><span><i class="x"></i>틀림</span><span><i></i>아직</span><em>초록 4개면 한 칸! 힌트를 보면 들어가지 않아요.</em></div>'
+    + '<div class="dotkey"><b>최근 5문제</b><span><i class="o"></i>맞힘</span><span><i class="x"></i>틀림</span><span><i></i>아직</span><em>초록 4개면 레벨업! 힌트를 본 문제는 세지 않아요.</em></div>'
     + '<ul class="types">' + sel.types.map(function(t){
         var lv = m.levels[t.id] || 0, w = (state.windows && state.windows[t.id]) || [];
         var dots = ""; for(var n = 0; n < 5; n++) dots += '<i class="' + (n < w.length ? (w[n] ? "o" : "x") : "") + '"></i>';
         var ok = w.reduce(function(s, v){ return s + v; }, 0);
         /* 다음 문제를 맞혔을 때 한 칸이 되는지: 5개가 찼으면 맨 왼쪽이 빠지고 새 결과가 들어온다 */
         var kept = w.length >= 5 ? w.slice(1) : w, near = lv < rows && kept.length === 4 && kept.reduce(function(s, v){ return s + v; }, 0) >= 3;
-        return '<li' + (near ? ' class="near"' : '') + '><span>' + esc(t.name) + (near ? '<small>다음 문제를 맞히면 한 칸!</small>' : '') + '</span>' + (lv >= rows ? '<span class="small-note">다 채웠어요</span>'
+        return '<li' + (near ? ' class="near"' : '') + '><span>' + esc(t.name) + (near ? '<small>다음 문제를 맞히면 레벨업!</small>' : '') + '</span>' + (lv >= rows ? '<span class="small-note">최고 레벨</span>'
             : '<span class="dots" role="img" aria-label="최근 ' + w.length + '문제 중 ' + ok + '문제 정답">' + dots + '</span>')
-          + '<b class="num">' + lv + '칸</b></li>'; }).join("")
+          + '<b class="num">레벨 ' + lv + '</b></li>'; }).join("")
     + '</ul></section>';
 }
 /* 연습 화면의 학기 선택. 두 학기 문제가 모두 있을 때만 나온다 */
@@ -5887,7 +5888,7 @@ function studentPracticeHTML(student){
     + (grades.length > 1 ? '<label for="freeGrade">학년</label><select id="freeGrade" style="margin-bottom:10px" onchange="setFreeGrade(this.value)">' + practiceGradeOptions(fg) + '</select>' : '')
     + '<div class="units">' + units.map(function(u, i){ return !inSem(u, fg) ? "" :
         '<button onclick="startUnitPractice(' + i + ')"' + off + '>' + esc(u.unit) + '</button>'; }).join("") + '</div>'
-    + '<p style="margin:14px 0 0">힌트를 본 문제는 모눈이 채워지지 않아요.</p></div></div></section>';
+    + '<p style="margin:14px 0 0">힌트를 본 문제는 레벨업에 들어가지 않아요.</p></div></div></section>';
 }
 function studentRecordHTML(student, m){
   var mine = DB.attempts.filter(function(a){ return a.studentId === student.id; });
@@ -5969,10 +5970,10 @@ function updateMotion(student, m, days, now){
     skillGroupKey = semesterKeyOf(unit.id); skillUnitId = unit.id;
   }
   var goal = !!seen && before < DAILY_GOAL && count >= DAILY_GOAL;
-  var text = gained.length === 1 ? "모눈 채우기: " + typeInfoOf(gained[0]).typeName + " " + total + "칸을 채웠어요!"
-    : gained.length ? "모눈 채우기: " + gained.length + "개 유형에서 " + total + "칸을 채웠어요!" : "";
+  var text = gained.length === 1 ? "레벨업! " + typeInfoOf(gained[0]).typeName + " 레벨 " + m.levels[gained[0]]
+    : gained.length ? "레벨업! " + gained.length + "개 유형에서 레벨이 모두 " + total + " 올랐어요" : "";
   if(goal) text = "오늘의 목표 " + DAILY_GOAL + "문제를 다 풀었어요!" + (text ? "\n" + text : "");
-  if(text) setTimeout(function(){ showCheer(text, goal); }, 250);
+  if(text) setTimeout(function(){ showCheer(text, goal || gained.length > 0); }, 250);
 }
 function motionDelay(sec){   /* 도중에 화면을 다시 그려도 처음부터 다시 움직이지 않게 한다 */
   return "animation-delay:" + (sec - (motion ? (Date.now() - motion.t0) / 1000 : 0)).toFixed(2) + "s";
