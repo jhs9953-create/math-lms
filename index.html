@@ -236,6 +236,10 @@
   .types{list-style:none;margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--line);display:grid;gap:8px}
   .types li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;font-size:14.5px}
   .types b{color:var(--navy)}
+  .autobox{display:flex;gap:10px;align-items:flex-start;margin:16px 0 0;cursor:pointer;font-weight:400}
+  .autobox input{width:20px;height:20px;margin:2px 0 0;flex:none}
+  .autobox b{display:block;font-size:15px}.autobox small{display:block;font-size:13.5px;line-height:1.5;color:var(--muted,#5b6b7a)}
+  .pinbox{margin-bottom:16px}.pinrow{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.pinrow>div{flex:0 1 150px;min-width:0}
   .dots{display:inline-flex;gap:4px}
   .dots i{width:11px;height:11px;border-radius:50%;border:1.5px solid #b4c8d7;background:#fff}
   .dots i.o{background:var(--leaf);border-color:var(--leaf)}
@@ -2608,6 +2612,22 @@ function readStudentSession(){
 function clearStudentSession(){
   try{ sessionStorage.removeItem("lmsStudentSession"); }catch(e){}
 }
+/* 자동 입장: 학생이 직접 켠 기기에만 남긴다. 나가기를 누르면 paused가 되어, 버튼을 눌러야 다시 들어간다 */
+function readAutoLogin(){
+  try{ var a = JSON.parse(localStorage.getItem("mathlms_auto_login")); return a && a.code && a.number && a.pin ? a : null; }catch(e){ return null; }
+}
+function saveAutoLogin(a){
+  try{ localStorage.setItem("mathlms_auto_login", JSON.stringify(a)); return true; }catch(e){ return false; }
+}
+function clearAutoLogin(){ try{ localStorage.removeItem("mathlms_auto_login"); }catch(e){} }
+/* 저장된 것이 지금 들어와 있는 학생의 것인지 */
+function myAutoLogin(){ var a = readAutoLogin(); return a && studentCreds && a.code === studentCreds.code && a.number === studentCreds.number ? a : null; }
+function setAutoLogin(on){
+  if(!on){ clearAutoLogin(); return true; }
+  var s = auth && studentById(auth.studentId), c = auth && classById(auth.classId);
+  return !!studentCreds && saveAutoLogin({code:studentCreds.code, number:studentCreds.number, pin:studentCreds.pin,
+    who:(s ? s.nickname : "") + (c ? " (" + c.name + " " + studentCreds.number + "번)" : "")});
+}
 var lastIssuedPins = {};    /* 일괄 등록으로 발급된 PIN (이 세션에서만, 로그인 카드 표시용) */
 var bankSelected = {};      /* 문제 은행 선택 상태 {questionId:true} */
 var bankFilter = {grade:"", semester:"", unit:"", difficulty:"", usage:""}; /* 문제 은행 필터 */
@@ -3473,7 +3493,11 @@ authHTML = function(){
     + '<button class="' + (authTab === "student" ? "on" : "") + '" onclick="setAuthTab(\'student\')">학생 입장</button>'
     + '<button class="' + (authTab === "teacher" ? "on" : "") + '" onclick="setAuthTab(\'teacher\')">교사 로그인</button></div>';
   if(authTab === "student"){
-    h += '<div class="card"><h2>학생 입장</h2>'
+    var auto = DB_MODE ? readAutoLogin() : null;
+    if(auto) h += '<div class="card"><h2>바로 입장</h2><p class="sub">이 기기에 자동 입장이 켜져 있어요. 다른 학생은 아래에 적어 주세요.</p>'
+      + '<p style="margin:0 0 10px"><button style="width:100%" onclick="quickStudentLogin()">' + esc(auto.who || auto.number + "번") + '으로 입장하기</button></p>'
+      + '<button class="secondary small" onclick="forgetAutoLogin()">이 기기에서 지우기</button></div>';
+    h += '<div class="card"><h2>' + (auto ? "다른 학생으로 입장" : "학생 입장") + '</h2>'
       + '<form onsubmit="return studentLogin(event)">'
       + '<label for="inClassCode">반 코드 (6자리)</label>'
       + '<input id="inClassCode" inputmode="numeric" autocomplete="off" placeholder="선생님이 알려 준 숫자" value="' + esc(loginDraft.code == null ? lastClassCode() : loginDraft.code) + '" required>'
@@ -3481,6 +3505,7 @@ authHTML = function(){
       + '<input id="inNumber" type="number" min="1" placeholder="예: 1" value="' + esc(loginDraft.number) + '" required></div>'
       + '<div><label for="inPin">PIN (4자리)</label>'
       + '<input id="inPin" inputmode="numeric" autocomplete="off" placeholder="숫자 4자리" required></div></div>'
+      + (DB_MODE ? '<label class="autobox"><input type="checkbox" id="inAuto"' + (loginDraft.auto ? " checked" : "") + '><span><b>이 기기에서 자동 입장</b><small>내 휴대폰이나 집 컴퓨터에서만 켜세요. 학교 컴퓨터나 함께 쓰는 태블릿에서는 켜지 마세요.</small></span></label>' : '')
       + '<p style="margin:16px 0 0"><button type="submit" style="width:100%">입장하기</button></p></form></div>';
   }else if(DB_MODE){
     h += '<div class="card"><h2>교사 로그인</h2>';
@@ -3825,7 +3850,8 @@ studentLogin = async function(ev){
   var code = document.getElementById("inClassCode").value.trim();
   var number = parseInt(document.getElementById("inNumber").value, 10);
   var pin = document.getElementById("inPin").value.trim();
-  loginDraft = {code:code, number:number || ""};
+  var autoEl = document.getElementById("inAuto"), auto = !!(autoEl && autoEl.checked);
+  loginDraft = {code:code, number:number || "", auto:auto};
   if(DB_MODE){
     try{
       var login = await rpc("student_login",
@@ -3838,6 +3864,7 @@ studentLogin = async function(ev){
       await loadStudentState();
       saveStudentSession(studentCreds); rememberClassCode(code);
       auth = {role:"student", studentId:login.student.id, classId:login.class.id, db:true};
+      if(auto && !setAutoLogin(true)) setMsg("err","이 브라우저에서는 자동 입장을 저장할 수 없어요.");
       render();
     }catch(e){
       studentCreds = null;
@@ -3854,6 +3881,11 @@ studentLogin = async function(ev){
   saveStudentSession({demo:true, studentId:student.id, classId:cls.id});
   render(); return false;
 };
+function forgetAutoLogin(){ clearAutoLogin(); setMsg("ok","이 기기에서 입장 정보를 지웠습니다."); render(); }
+async function quickStudentLogin(){
+  var a = readAutoLogin(); if(!a || restoringStudent) return;
+  await restoreStudentSession(a);
+}
 function studentAuthErrorText(res){
   if(res && res.error === "locked"){
     var until = res.locked_until ? fmtDateTime(Date.parse(res.locked_until)) : "";
@@ -3983,7 +4015,9 @@ logout = async function(){
     DB = emptyDB();
     rebuildMetaRegistry();
   }
+  pinOpen = false;
   if(DB_MODE && auth && auth.role === "student"){
+    var auto = readAutoLogin(); if(auto){ auto.paused = true; saveAutoLogin(auto); }
     studentCreds = null;
     DB = emptyDB();
     rebuildMetaRegistry();
@@ -4548,7 +4582,7 @@ loginCardsHTML = function(cls){
   var students = studentsOf(cls.id);
   var h = '<div class="card"><h2>로그인 카드</h2>'
     + '<p class="sub">학생 한 명당 카드 한 장씩 잘라 나눠 주세요. 인쇄하려면 브라우저의 인쇄 기능(Ctrl+P 또는 공유 메뉴의 인쇄)을 사용하세요. 카드 부분만 인쇄됩니다.'
-    + (DB_MODE ? ' 운영 모드에서는 PIN을 발급 직후에만 확인할 수 있습니다. PIN이 비어 있는 학생은 「반·학생 관리」에서 재발급하세요.' : '')
+    + (DB_MODE ? ' PIN은 발급 직후에만 확인할 수 있습니다. 인쇄할 때 「PDF로 저장」도 해 두면 잊은 학생에게 다시 알려 줄 수 있습니다. 학생이 PIN을 직접 바꾸면 카드의 PIN은 쓸 수 없습니다. PIN이 비어 있는 학생은 「반·학생 관리」에서 재발급하세요.' : '')
     + '</p></div>';
   h += '<div class="print-area"><div class="cards-print">';
   if(!students.length) h += '<p>등록된 학생이 없습니다.</p>';
@@ -4561,7 +4595,7 @@ loginCardsHTML = function(cls){
       + '<tr><td>번호</td><td class="big">' + s.number + '</td></tr>'
       + '<tr><td>별명</td><td><b>' + esc(s.nickname) + '</b></td></tr>'
       + '<tr><td>PIN</td><td class="big">' + (pin ? esc(pin) : "재발급 필요") + '</td></tr>'
-      + '</table></div>';
+      + '</table>' + (DB_MODE ? '<p class="small-note" style="margin:8px 0 0">들어온 뒤 「PIN 설정」에서 기억하기 쉬운 번호로 바꾸세요.</p>' : '') + '</div>';
   });
   h += '</div></div>';
   return h;
@@ -6007,6 +6041,51 @@ function todayHTML(days, now){
     + '<div class="streak"><p>' + (streak >= 2 ? '<b class="num">' + streak + '일째</b> 이어서 풀고 있어요.' + (days[fmtDate(now)] ? '' : ' 오늘도 이어 가 볼까요?')
         : days[fmtDate(now)] ? '오늘 도장을 찍었어요. 내일도 풀면 2일째예요.' : streak === 1 ? '어제 도장을 찍었어요. 오늘 풀면 2일째예요.' : '문제를 풀면 오늘 칸에 도장이 찍혀요.') + '</p><ul class="stamps">' + stamps + '</ul></div></section>';
 }
+/* PIN 바꾸기와 자동 입장 */
+var pinOpen = false, pinBusy = false;
+function togglePin(){ pinOpen = !pinOpen; render(); if(pinOpen){ var el = document.getElementById("newPin"); if(el) el.focus(); } }
+function toggleAutoLogin(box){
+  var ok = setAutoLogin(box.checked), note = document.getElementById("autoNote");
+  if(!ok) box.checked = false;
+  if(note) note.textContent = !ok ? "이 브라우저에서는 자동 입장을 저장할 수 없어요." : box.checked ? "켰어요. 다음부터 이 기기에서는 PIN을 넣지 않아도 돼요." : "껐어요. 다음부터 PIN을 넣고 들어와요.";
+}
+function pinProblem(a, b){
+  if(!/^[0-9]{4}$/.test(a)) return "새 PIN은 숫자 4자리로 적어 주세요.";
+  if(a !== b) return "두 번 적은 PIN이 서로 달라요. 다시 적어 주세요.";
+  if(/^(.)\1{3}$/.test(a) || "0123456789".indexOf(a) >= 0 || "9876543210".indexOf(a) >= 0) return PIN_ERR.pin_easy;
+  if(studentCreds && a === studentCreds.pin) return PIN_ERR.pin_same;
+  return "";
+}
+var PIN_ERR = {pin_easy:"1234나 0000처럼 쉬운 번호는 친구가 맞힐 수 있어요. 다른 번호로 정해 주세요.",
+  pin_same:"지금 쓰는 PIN과 같아요. 다른 번호로 정해 주세요.", pin_format:"새 PIN은 숫자 4자리로 적어 주세요."};
+async function changeMyPin(ev){
+  ev.preventDefault(); if(pinBusy || !studentCreds) return false;
+  var a = document.getElementById("newPin").value.trim(), bad = pinProblem(a, document.getElementById("newPin2").value.trim());
+  var show = function(t){ var el = document.getElementById("pinErr"); if(el){ el.textContent = t; el.hidden = false; } };
+  if(bad){ show(bad); return false; }
+  pinBusy = true;
+  try{
+    var res = await rpc("student_change_pin", {p_class_code:studentCreds.code, p_number:studentCreds.number, p_pin:studentCreds.pin, p_new_pin:a});
+    if(!res || !res.ok) show(PIN_ERR[res && res.error] || studentAuthErrorText(res));
+    else{
+      studentCreds.pin = a; saveStudentSession(studentCreds);
+      if(myAutoLogin()) setAutoLogin(true);
+      pinOpen = false; setMsg("ok","PIN을 바꿨어요. 다음부터 새 PIN으로 들어오세요."); render();
+    }
+  }catch(e){
+    show(/student_change_pin|schema cache/.test(String(e && e.message)) ? "아직 PIN을 바꿀 수 없어요. 선생님께 말씀드려 주세요." : "PIN을 바꾸지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.");
+  }
+  pinBusy = false; return false;
+}
+function pinPanelHTML(){
+  if(!pinOpen || !studentCreds) return "";
+  return '<section class="panel pinbox"><div class="phead"><h2>PIN 바꾸기</h2></div>'
+    + '<p class="small-note" style="margin:-6px 0 0;font-size:14px">나만 알고 잊어버리지 않을 숫자 4자리로 정해 주세요. 생일이나 전화번호 뒷자리는 친구가 알 수 있어요.</p>'
+    + '<form onsubmit="return changeMyPin(event)"><div class="pinrow"><div><label for="newPin">새 PIN</label><input id="newPin" inputmode="numeric" maxlength="4" autocomplete="off" required></div>'
+    + '<div><label for="newPin2">한 번 더</label><input id="newPin2" inputmode="numeric" maxlength="4" autocomplete="off" required></div><button type="submit">바꾸기</button></div>'
+    + '<p id="pinErr" class="msg err" role="alert" style="margin:12px 0 0" hidden></p></form>'
+    + '<label class="autobox"><input type="checkbox"' + (myAutoLogin() ? " checked" : "") + ' onchange="toggleAutoLogin(this)"><span><b>이 기기에서 자동 입장</b><small id="autoNote" role="status">내 휴대폰이나 집 컴퓨터에서만 켜세요. 학교 컴퓨터나 함께 쓰는 태블릿에서는 켜지 마세요.</small></span></label></section>';
+}
 studentHTML = function(){
   var student = studentById(auth.studentId), cls = classById(auth.classId);
   if(!student || !cls){ auth = null; return authHTML(); }
@@ -6016,7 +6095,8 @@ studentHTML = function(){
   var rows = assignments.slice().reverse().map(function(as){
     return {as:as, best:assignmentBestScore(student.id, as, DB.attempts), overdue:as.dueDate < today}; });
   return topHTML('<h1>' + esc(student.nickname) + '</h1>', esc(cls.name) + ' ' + student.number + '번',
-      '<button class="secondary" onclick="logout()">나가기</button>') + flashHTML() + todayHTML(days, now)
+      '<div class="row" style="flex-wrap:nowrap;gap:8px">' + (DB_MODE ? '<button class="secondary" aria-expanded="' + pinOpen + '" onclick="togglePin()">' + (pinOpen ? "닫기" : "PIN 설정") + '</button>' : '')
+      + '<button class="secondary" onclick="logout()">나가기</button></div>') + flashHTML() + pinPanelHTML() + todayHTML(days, now)
     + '<div class="split a">' + studentTodoHTML(student, rows) + skillPaperHTML(student, cls, m) + '</div>'
     + studentCompeteHTML() + studentPastWorkHTML(rows) + studentPracticeHTML(student) + studentRecordHTML(student, m);
 };
@@ -6524,23 +6604,33 @@ function competeHTML(){
 var chUnitKeys = [];
 
 /* ---------- 시작 ---------- */
-async function restoreStudentSession(){
-  var saved = readStudentSession();
+async function restoreStudentSession(picked){
+  var tab = readStudentSession(), auto = readAutoLogin();
+  /* 이 탭의 입장 정보가 먼저이고, 없으면 자동 입장을 쓴다. 교사가 쓰던 탭에서는 자동으로 들어가지 않는다 */
+  var saved = picked || tab || (auto && !auto.paused && !readTeacherPlace() ? auto : null);
   if(!saved || saved.demo) return;
+  var fromAuto = !!picked || !tab;
   restoringStudent = true;
   render();
+  var login = null;
   try{
-    var login = await rpc("student_login",
+    login = await rpc("student_login",
       {p_class_code:saved.code, p_number:saved.number, p_pin:saved.pin});
     if(!login || !login.ok) throw new Error("session_invalid");
     studentCreds = {code:saved.code, number:saved.number, pin:saved.pin};
     await loadStudentState();
+    saveStudentSession(studentCreds);
     auth = {role:"student", studentId:login.student.id, classId:login.class.id, db:true};
+    if(fromAuto) setAutoLogin(true);
   }catch(e){
-    /* PIN이 바뀌었거나 반이 삭제된 경우: 조용히 로그인 화면으로 */
+    /* PIN이나 반 코드가 바뀐 경우에만 저장된 정보를 지운다. 인터넷이 끊긴 것이면 남겨 둔다 */
     clearStudentSession();
     studentCreds = null;
     auth = null;
+    if(login && !login.ok && login.error !== "locked"){
+      if(auto && auto.code === saved.code && auto.number === saved.number && auto.pin === saved.pin) clearAutoLogin();
+      if(fromAuto) setMsg("err","PIN이나 반 코드가 바뀌어 자동 입장을 할 수 없습니다. 새 번호로 다시 입장하세요.");
+    }else if(fromAuto) setMsg("err", login && !login.ok ? studentAuthErrorText(login) : "입장하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.");
   }
   restoringStudent = false;
   render();
