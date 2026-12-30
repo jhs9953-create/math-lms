@@ -6105,11 +6105,13 @@ unitDesignationHTML = function(cls){
 function studentsToHelp(students, assignments, now, unitIds){
   return students.map(function(s){
     var m = studentMetrics(s, DB.attempts, assignments, 0, now, unitIds), why = [], score = 0;
+    /* 정답률은 학생별 현황과 같은 기간으로 계산해 두 숫자가 어긋나지 않게 한다 */
+    var p = periodDays ? studentMetrics(s, DB.attempts, assignments, periodDays, now, unitIds) : m;
     var miss = m.dueAssignmentCount - m.completedCount;
     var idle = m.lastStudyAt ? Math.floor((dayStart(now) - dayStart(m.lastStudyAt)) / 86400000) : null;
     if(idle === null){ why.push("아직 학습 기록이 없음"); score += 5; }
     else if(idle >= 7){ why.push(idle + "일째 학습 없음"); score += 3; }
-    if(m.officialSubmitted >= 5 && m.accuracy < 60){ why.push("정답률 " + Math.round(m.accuracy) + "%"); score += 2 + (60 - m.accuracy) / 30; }
+    if(p.officialSubmitted >= 5 && p.accuracy < 60){ why.push((periodDays ? "최근 " + periodDays + "일" : "전체 기간") + " 정답률 " + Math.round(p.accuracy) + "%"); score += 2 + (60 - p.accuracy) / 30; }
     if(miss > 0 && idle !== null){ why.push("끝내지 않은 과제 " + miss + "개"); score += miss / m.dueAssignmentCount * 2; }
     return {s:s, why:why, score:score};
   }).filter(function(x){ return x.score >= 1; }).sort(function(a, b){ return b.score - a.score || a.s.number - b.s.number; });
@@ -6178,7 +6180,7 @@ dashboardHTML = function(cls){
     + '<div class="split b"><section class="panel"><div class="phead"><h2>도움이 필요한 학생</h2>' + (help.length > 5 ? '<p>' + help.length + '명 중 5명</p>' : '') + '</div>'
     + (help.length ? '<ul class="help num">' + help.slice(0, 5).map(function(x){ return '<li><span class="no">' + x.s.number + '</span><span><b>' + esc(x.s.nickname) + '</b><span class="why">' + x.why.join(", ") + '</span></span></li>'; }).join("") + '</ul>'
         : '<p class="sub" style="margin:0">눈에 띄는 학생이 없습니다. 7일 이상 쉬거나, 정답률이 60%보다 낮거나, 과제를 많이 놓치면 여기에 표시됩니다.</p>')
-    + '</section><section class="panel"><div class="phead"><h2>반이 어려워하는 유형</h2>' + (weak.length ? '<p>전체 기간 정답률</p>' : '') + '</div>'
+    + '</section><section class="panel"><div class="phead"><h2>반이 어려워하는 유형</h2>' + (weak.length ? '<p>전체 기간, 연습 포함</p>' : '') + '</div>'
     + (weak.length ? '<ul class="hard num">' + weak.map(function(w){ var t = typeInfoOf(w.typeId);
         return '<li><span>' + esc(t.typeName) + ' <small>' + esc(t.unitName) + '</small></span><b>' + Math.round(w.pct) + '%</b>' + meterHTML(w.pct, 60) + '</li>'; }).join("") + '</ul>'
         : '<p class="sub" style="margin:0">한 유형의 풀이가 10문제를 넘으면 표시됩니다.</p>')
