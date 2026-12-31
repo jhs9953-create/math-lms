@@ -3047,11 +3047,41 @@ function practiceTypeIds(){
   currentPracticeUnits().forEach(function(u){ (u.type_ids || []).forEach(function(t){ seen[t] = 1; }); });
   return seen;
 }
+/* 가장 최근에 본 진단평가 한 번의 풀이. 서버 기록에는 회차 번호가 없고, 함께 제출한 답은 시각이 같다 */
+function lastDiagnostic(studentId){
+  var last = null, list = DB.attempts.filter(function(a){ return a.studentId === studentId && a.mode === "diagnostic"; });
+  list.forEach(function(a){ if(!last || a.submittedAt > last.submittedAt) last = a; });
+  return last ? list.filter(function(a){ return last.sessionId ? a.sessionId === last.sessionId : last.submittedAt - a.submittedAt < 60000; }) : [];
+}
+function gradeOfUnitId(id){ return UNIT_MAP[id] ? UNIT_MAP[id].grade || 1 : 0; }
+/* 약한 유형: 최근 진단평가에서 틀린 유형이 먼저다. 그 뒤 최근 5문제 중 4문제를 맞히면 해결한 것으로 보고 뺀다.
+   진단평가에서 틀린 유형이 없거나 모두 해결했으면, 같은 학년에서 3문제 이상 푼 유형 가운데 고른다. */
 function practiceWeakTypes(studentId, limit){
   if(!useBankPractice()) return generatedWeakTypes(studentId, DB.attempts, limit);
-  var has = practiceTypeIds();
-  return weakTypes(studentId, DB.attempts, Number.MAX_SAFE_INTEGER)
-    .filter(function(w){ return has[w.typeId] && w.pct < 100; }).slice(0, limit || 3);   /* 다 맞힌 유형은 약한 유형이 아니다 */
+  var has = practiceTypeIds(), diag = lastDiagnostic(studentId), since = 0, wrong = {}, order = [];
+  diag.forEach(function(a){
+    since = Math.max(since, a.submittedAt);
+    if(!a.correct && has[a.typeId] && !wrong[a.typeId]){ wrong[a.typeId] = 1; order.push(a.typeId); }
+  });
+  var mine = DB.attempts.filter(function(a){ return a.studentId === studentId; })
+    .sort(function(a, b){ return a.submittedAt - b.submittedAt; });
+  function solved(list){ var w = list.slice(-5); return w.filter(function(a){ return a.correct && !a.hintUsed; }).length >= 4; }
+  var after = {};
+  mine.forEach(function(a){ if(a.submittedAt > since && a.mode !== "diagnostic") (after[a.typeId] = after[a.typeId] || []).push(a); });
+  var out = order.map(function(t, i){ return {typeId:t, diag:true, n:(after[t] || []).length, i:i}; })
+    .filter(function(w){ return !solved(after[w.typeId] || []); })
+    .sort(function(a, b){ return a.n - b.n || a.i - b.i; });   /* 아직 덜 연습한 유형부터 */
+  if(out.length) return out.slice(0, limit || 5);
+  var g = (diag.length && gradeOfUnitId(diag[0].unitId)) || myClassGrade();
+  return weakTypes(studentId, DB.attempts, Number.MAX_SAFE_INTEGER).filter(function(w){
+    var list = mine.filter(function(a){ return a.typeId === w.typeId; });
+    return has[w.typeId] && w.pct < 100 && (!g || !gradeOfUnitId(list[0].unitId) || gradeOfUnitId(list[0].unitId) === g) && !solved(list);
+  }).slice(0, limit || 3);
+}
+function weakText(weak){
+  var names = weak.map(function(w){ return esc(typeInfoOf(w.typeId).typeName); });
+  return weak[0].diag ? "진단평가에서 틀린 유형: " + names.join(", ")
+    : weak.map(function(w, i){ return names[i] + " " + Math.round(w.pct) + "%"; }).join(", ");
 }
 function pickLocalPractice(mode, opt){
   var pool = shuffle(Math.random, localPracticePool());
@@ -3108,7 +3138,8 @@ startFreePractice = function(){
   return startBankPractice(unit + " 자유 연습", "free", "free", {grade:g, unit:unit, count:10});
 };
 startWeakPractice = function(){
-  var weak = practiceWeakTypes(auth.studentId, 3);
+  var weak = practiceWeakTypes(auth.studentId, useBankPractice() ? 5 : 3);
+  if(useBankPractice() && !weak.length){ setMsg("info","아직 약한 유형이 없어요. 진단평가를 먼저 풀거나 단원을 골라 풀어 보세요."); render(); return; }
   if(useBankPractice())
     return startBankPractice("약한 유형 연습", "weak", "weak",
       {typeIds:weak.map(function(w){ return w.typeId; }), count:10});
@@ -5785,15 +5816,14 @@ function studentTodoHTML(student, rows){
   var todo = rows.filter(function(r){ return r.best === null && !r.overdue; })
     .sort(function(a, b){ return a.as.dueDate < b.as.dueDate ? -1 : a.as.dueDate > b.as.dueDate ? 1 : 0; });
   if(!todo.length){
-    var weak = practiceWeakTypes(student.id, 3);
-    var can = !useBankPractice() || (currentPracticeUnits().length > 0 && !practiceError);
-    return '<section class="panel nowbox"><h2>지금 풀 과제가 없어요</h2>'
-      + '<p class="t">' + (weak.length ? "약한 유형을 다져 볼까요?" : "진단평가로 시작해 볼까요?") + '</p>'
-      + '<p class="d">' + (weak.length
-          ? weak.map(function(w){ return esc(typeInfoOf(w.typeId).typeName) + " " + Math.round(w.pct) + "%"; }).join(", ")
-          : "단원마다 2문제씩 풀고 내 위치를 확인해요.") + '</p>'
-      + (can ? '<button onclick="' + (weak.length ? "startWeakPractice()" : "startDiagnostic()") + '"' + (practiceLoading ? " disabled" : "") + '>'
-          + (weak.length ? "약한 유형 10문제 풀기" : "진단평가 풀기") + '</button>' : '') + weekHTML(student) + '</section>';
+    var bank = useBankPractice(), weak = practiceWeakTypes(student.id, bank ? 5 : 3), did = bank && lastDiagnostic(student.id).length > 0;
+    var can = !bank || (currentPracticeUnits().length > 0 && !practiceError);
+    /* 진단평가를 이미 봤으면 다시 권하지 않는다 */
+    var next = weak.length ? ["약한 유형을 다져 볼까요?", bank ? weakText(weak) : weak.map(function(w){ return esc(typeInfoOf(w.typeId).typeName) + " " + Math.round(w.pct) + "%"; }).join(", "), "startWeakPractice()", "약한 유형 10문제 풀기"]
+      : did ? ["단원을 골라 풀어 볼까요?", "진단평가를 마쳤고, 지금은 약한 유형이 없어요. 아주 잘했어요!", "goPractice()", "단원 고르러 가기"]
+      : ["진단평가로 시작해 볼까요?", "단원마다 2문제씩 풀고 내 위치를 확인해요.", "startDiagnostic()", "진단평가 풀기"];
+    return '<section class="panel nowbox"><h2>지금 풀 과제가 없어요</h2><p class="t">' + next[0] + '</p><p class="d">' + next[1] + '</p>'
+      + (can ? '<button onclick="' + next[2] + '"' + (practiceLoading ? " disabled" : "") + '>' + next[3] + '</button>' : '') + weekHTML(student) + '</section>';
   }
   var a = todo[0].as, more = todo.slice(1);
   return '<section class="panel nowbox"><h2>' + (todo.length > 1 ? "풀 과제가 " + todo.length + "개 있어요" : "풀 과제가 있어요") + '</h2>'
@@ -5906,18 +5936,18 @@ function studentPracticeHTML(student){
   var inSem = function(u, g){ return u.grade === g && (practiceSemesters(g).length < 2 || semesterOfUnit(u.unit_id) === practiceSemesterOf(g)); };
   if(DB_MODE && practiceError) return h + '<div class="msg err" style="margin:0">' + esc(practiceError) + '</div></section>';
   if(!units.length) return h + '<p class="sub" style="margin:0">지금 연습할 수 있는 문제가 없어요. 아직 풀지 않은 과제가 있으면 과제를 먼저 풀어 보세요.</p></section>';
-  var off = practiceLoading ? " disabled" : "", weak = practiceWeakTypes(student.id, 3), grades = practiceGrades();
+  var off = practiceLoading ? " disabled" : "", weak = practiceWeakTypes(student.id, 5), grades = practiceGrades(), did = lastDiagnostic(student.id).length > 0;
   var nDiag = units.filter(function(u){ return inSem(u, dg); }).reduce(function(s, u){ return s + Math.min(2, u.count); }, 0);
   return h + (practiceLoading ? '<div class="msg info">문제를 불러오는 중입니다.</div>' : '')
     + '<div class="prac"><div>'
     + '<h3>진단평가</h3><p>단원마다 2문제씩, 모두 ' + nDiag + '문제예요.</p>'
     + (grades.length > 1 ? '<label for="diagGrade">학년</label><select id="diagGrade" style="margin-bottom:10px" onchange="setDiagGrade(this.value)">' + practiceGradeOptions(dg) + '</select>'
         : '<input type="hidden" id="diagGrade" value="' + dg + '">')
-    + '<button class="secondary" onclick="startDiagnostic()"' + off + '>진단평가 시작</button>'
+    + '<button class="secondary" onclick="startDiagnostic()"' + off + '>' + (did ? '진단평가 다시 풀기' : '진단평가 시작') + '</button>'
     + '<h3 style="margin-top:22px">약한 유형 연습</h3><p>'
-    + (weak.length ? weak.map(function(w){ return esc(typeInfoOf(w.typeId).typeName) + " " + Math.round(w.pct) + "%"; }).join(", ") + ' 위주로 10문제를 풀어요.'
-        : '기록이 더 쌓이면 자주 틀리는 유형을 골라 드려요.') + '</p>'
-    + '<button class="secondary" onclick="startWeakPractice()"' + off + '>약한 유형 연습 시작</button></div>'
+    + (weak.length ? weakText(weak) + '. 이 유형에서 최대 10문제가 나와요.'
+        : did ? '지금은 약한 유형이 없어요. 자주 틀리는 유형이 생기면 여기에 나와요.' : '진단평가를 풀면 틀린 유형을 모아 드려요.') + '</p>'
+    + '<button class="secondary" onclick="startWeakPractice()"' + (weak.length ? off : " disabled") + '>약한 유형 연습 시작</button></div>'
     + '<div><h3>단원 골라 풀기</h3><p>단원을 누르면 최대 10문제가 바로 시작돼요. 덜 풀어 본 문제부터 나와요.</p>'
     + (grades.length > 1 ? '<label for="freeGrade">학년</label><select id="freeGrade" style="margin-bottom:10px" onchange="setFreeGrade(this.value)">' + practiceGradeOptions(fg) + '</select>' : '')
     + '<div class="units">' + units.map(function(u, i){ return !inSem(u, fg) ? "" :
@@ -6317,12 +6347,16 @@ function competeErrorText(res){
 }
 /* 반끼리 비교하는 막대. unit: "%" 또는 "점" */
 function classBarsHTML(list, unit){
-  var top = unit === "%" ? 100 : Math.max.apply(null, list.map(function(c){ return Number(c.average) || 0; }).concat([1]));
+  /* score: 참여 보너스를 더한 주간 반 점수. class_rank.sql 실행 전에는 없으므로 평균을 쓴다 */
+  function val(c){ return Number(c.score != null ? c.score : c.average) || 0; }
+  var top = unit === "%" ? 100 : Math.max.apply(null, list.map(val).concat([1]));
   return '<ul class="lanes num">' + list.map(function(c, i){
-    var v = Number(c.average) || 0;
-    return '<li class="' + (c.mine ? "mine" : "") + '"><span>' + esc(c.name) + (c.mine ? " (우리 반)" : "") + '<small>' + c.students + '명 중 ' + c.joined + '명 참여</small></span>'
+    var v = val(c), rate = c.students ? Math.round(c.joined / c.students * 100) : 0;
+    return '<li class="' + (c.mine ? "mine" : "") + '"><span>' + esc(c.name) + (c.mine ? " (우리 반)" : "") + '<small>' + c.students + '명 중 ' + c.joined + '명 참여'
+      + (c.score != null ? '<br>평균 ' + Number(c.average) + '점, 보너스 +' + rate + '%' : '') + '</small></span>'
       + '<div class="meter"><i style="width:' + Math.min(100, v / top * 100) + '%"></i></div><b>' + (unit === "%" ? Math.round(v) + "점" : v + "점") + '</b></li>'; }).join("") + '</ul>';
 }
+function hasBonus(list){ return list.some(function(c){ return c.score != null; }); }
 function rankListHTML(top, value, sub){
   return '<ol class="ranks num">' + top.map(function(t){
     return '<li class="' + (t.me ? "mine" : "") + (t.rank <= 3 ? " r" + t.rank : "") + '"><i>' + t.rank + '</i><span>' + esc(t.nickname) + (t.me ? " (나)" : "")
@@ -6375,7 +6409,7 @@ function studentCompeteHTML(){
     right = '<section class="panel"><div class="phead"><h2>이번 주 랭킹</h2><div class="seg" role="group" aria-label="랭킹 종류">'
       + [["me","개인"],["class","반"]].map(function(v){ return '<button class="' + (rankView === v[0] ? "on" : "") + '" aria-pressed="' + (rankView === v[0]) + '" onclick="setRankView(\'' + v[0] + '\')">' + v[1] + '</button>'; }).join("") + '</div></div>'
       + (rankView === "class"
-          ? classBarsHTML(w.classes, "점") + '<p class="small-note" style="margin:12px 0 0;font-size:13.5px">반 친구 모두의 개인 점수를 더해 학생 수로 나눈 값이에요. 함께 풀수록 올라가요.</p>'
+          ? classBarsHTML(w.classes, "점") + '<p class="small-note" style="margin:12px 0 0;font-size:13.5px">' + (hasBonus(w.classes) ? '반 전체의 평균 점수에 <b>참여한 비율만큼 보너스</b>가 붙어요. 이번 주에 1점이라도 얻으면 참여한 거예요. 모두 참여하면 점수가 2배가 돼요!' : '반 친구 모두의 개인 점수를 더해 학생 수로 나눈 값이에요. 함께 풀수록 올라가요.') + '</p>'
           : (w.top.length ? rankListHTML(w.top, function(t){ return t.points + "점"; }) : '<p class="sub">이번 주에는 아직 점수를 얻은 사람이 없어요.</p>')
             + '<p class="mine-score num">내 점수 <b>' + (w.my_points || 0) + '점</b>' + (w.my_rank ? ', <b>' + w.my_rank + '위</b>' : '') + '</p>'
             + '<div class="howto"><h3>점수 얻는 방법</h3><p>아래 「연습하기」에 있는 <b>진단평가, 약한 유형 연습, 단원 골라 풀기</b>는 모두 점수가 돼요. 힌트를 보지 않고 맞히면 한 문제에 1점이에요.</p>'
@@ -6554,7 +6588,7 @@ function competeHTML(){
   st.weekly.forEach(function(w){
     var rows = w.board.filter(function(r){ return r.points > 0; });
     h += '<section class="panel" style="margin-bottom:16px"><div class="phead"><h2>중' + w.grade + ' 이번 주 랭킹</h2><p>' + kstDay(w.from) + '부터 ' + kstDay(w.to, 1000) + '까지</p></div>'
-      + '<div class="chalgrid"><div><h4>반 대항전 (1인당 평균)</h4>' + classBarsHTML(w.classes, "점") + '</div><div><h4>개인 순위</h4>'
+      + '<div class="chalgrid"><div><h4>반 대항전 (' + (hasBonus(w.classes) ? '평균 점수 + 참여 보너스' : '1인당 평균') + ')</h4>' + classBarsHTML(w.classes, "점") + '</div><div><h4>개인 순위</h4>'
       + (rows.length ? rankListHTML(rows.slice(0, 5), function(t){ return t.points + "점"; }) + (rows.length > 5 ? '<details class="plain" style="margin-top:10px"><summary>전체 ' + rows.length + '명 보기</summary>'
           + boardTableHTML(rows, [["점수", function(r){ return r.points; }]]) + '</details>' : '') : '<p class="sub" style="margin:0">아직 점수를 얻은 학생이 없습니다.</p>')
       + '</div></div><p class="small-note" style="margin:14px 0 0">연습과 진단평가 문제를 그 주에 처음 풀었을 때 힌트 없이 맞히면 1점입니다. 학생에게는 상위 5명과 자기 순위만 보입니다.</p></section>';
