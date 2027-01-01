@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>개념 배우기</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+*{box-sizing:border-box}
+:root{--blue:#1b64da;--ink:#191f28;--body:#4e5968;--mute:#6b7684;--line:#e5e8eb;--bg:#f2f4f6;--teal:#0b7a75}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;-webkit-text-size-adjust:100%}
+#app{max-width:640px;margin:0 auto;min-height:100vh;padding:0 20px 40px}
+button,a{font:inherit;color:inherit}button{border:0;cursor:pointer;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid #64a8ff;outline-offset:2px}
+header{display:flex;justify-content:space-between;align-items:center;min-height:60px}
+.back{color:var(--blue);font-weight:600;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;padding:0}
+.left{color:var(--mute);font-size:15px}
+.bar{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:22px}.bar i{height:6px;border-radius:3px;background:#d9dee4}.bar i.on{background:var(--teal)}.bar i.now{background:#7cc4bd}
+h1{font-size:26px;line-height:1.35;margin:4px 0 10px;font-weight:700}h2{font-size:18px;margin:0 0 8px;font-weight:700}
+.lead,.say{color:var(--body);margin:0 0 20px}.say{font-size:18px;color:var(--ink)}
+.m{white-space:nowrap}.katex{font-size:1.1em}
+main>section{background:#fff;border-radius:16px;padding:20px;margin-bottom:14px}
+.pick{box-shadow:inset 0 0 0 2px var(--teal)}
+.uh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.uh h2{margin:0;font-size:20px}.uh span{color:var(--mute);font-size:15px;flex:1}.uh em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums}
+.row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;min-height:56px;padding:10px 0;text-align:left;border-top:1px solid var(--line)}
+.uh+.row,.pick h2+.row{border-top:0}.row .nm{font-weight:600}.row small{font-size:13px;color:var(--mute);font-weight:500;margin-left:4px}
+.st{flex:none;color:var(--blue);background:#e8f3ff;border-radius:8px;padding:6px 12px;font-size:15px;font-weight:600}.st.ok{color:var(--teal);background:#e3f4f1}
+@media(hover:hover){.row:hover .nm{color:var(--blue)}}
+.fig{display:flex;justify-content:center}.fig>svg{width:100%;max-width:330px;height:auto}
+.cap .m,.core .m,.end .m,.key .m,.say .m,.note .m,.msg .m,.help .m{white-space:normal}
+.cap{text-align:center;font-weight:600;margin:10px 0 14px;min-height:28px}
+.ctls{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px}
+.step{display:flex;align-items:center;gap:8px}.step span{color:var(--body);font-weight:600}.step b{min-width:34px;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}
+.step button{width:44px;height:44px;border-radius:12px;background:#e8f3ff;color:var(--blue);font-size:22px;font-weight:600}.step button:disabled{background:var(--bg);color:#b0b8c1;cursor:default}
+.seg{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.seg button{min-height:44px;padding:0 16px;border-radius:12px;background:#e8f3ff;color:var(--blue);font-weight:600}.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.eqbox{text-align:center;font-size:22px;padding:8px 0}.eqbox p{font-size:17px;margin:10px 0 0}.eqbox .big{font-size:21px;min-height:52px;display:flex;justify-content:center;align-items:center}
+.res{font-weight:600;color:var(--body)}.res.ok{color:var(--teal)}.res.no{color:#c0341d}
+.note{color:var(--body);margin:0 4px 18px}
+.core p{font-size:19px;font-weight:600;margin:8px 0;overflow-x:auto;overflow-y:hidden}
+.cmp p{margin:8px 0}.cmp .tag{display:inline-block;font-size:14px;font-weight:700;border-radius:6px;padding:2px 8px;margin-right:10px}.x .tag{background:#ffe9e4;color:#b3301a}.o .tag{background:#e3f4f1;color:var(--teal)}
+.why{color:var(--body)}
+.help{margin:18px 0}.help p{font-weight:600;margin:0 0 8px}
+.sub{display:flex;width:100%;min-height:52px;align-items:center;justify-content:center;border-radius:14px;background:#e8f3ff;color:var(--blue);font-weight:600;text-decoration:none;margin-top:8px;padding:8px 16px;text-align:center;gap:.3em;flex-wrap:wrap}
+.main{display:flex;width:100%;min-height:56px;align-items:center;justify-content:center;border-radius:16px;background:var(--blue);color:#fff;font-weight:600;font-size:18px;margin-top:12px}
+.main:active,.sub:active,.pad button:active,.opts button:active{transform:scale(.98)}
+.foot{margin-top:20px}
+.q{font-size:20px;font-weight:600;margin:0 0 18px}
+.steps{list-style:none;counter-reset:s;margin:0;padding:0}.steps li{counter-increment:s;position:relative;background:#fff;border-radius:14px;padding:16px 16px 16px 52px;margin-bottom:10px;line-height:2}
+.steps li:before{content:counter(s);position:absolute;left:14px;top:20px;width:26px;height:26px;border-radius:50%;background:#d9dee4;font-size:14px;font-weight:700;line-height:26px;text-align:center}.steps li.ok:before{background:var(--teal);color:#fff}
+.steps li.cur{box-shadow:inset 0 0 0 2px var(--blue);animation:in .25s ease-out}
+.fill{color:var(--teal);margin:0 3px}.hole{display:inline-block;min-width:52px;height:38px;line-height:34px;text-align:center;border-radius:9px;border:2px dashed #8b95a1;margin:0 4px;font-size:20px;vertical-align:middle}.hole.on{border:2px solid var(--blue);background:#f4f9ff}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pad button{height:54px;border-radius:12px;background:#fff;font-size:22px;font-weight:600}.pad button:last-child{font-size:17px}
+.opts{display:grid;gap:10px}.opts button{min-height:56px;border-radius:14px;background:#fff;padding:10px 18px;font-size:18px;font-weight:600;box-shadow:inset 0 0 0 1px #d1d6db}
+@media(hover:hover){.opts button:hover{box-shadow:inset 0 0 0 2px var(--blue)}.pad button:hover{background:#e8f3ff}}
+.ansbox{background:#fff;border-radius:14px;min-height:60px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;box-shadow:inset 0 0 0 2px var(--blue);margin:0}.ansbox span{font-size:16px;font-weight:500;color:var(--mute)}
+.msg{border-radius:14px;padding:14px 18px;margin:12px 0;background:#fff4d9}.msg.ok{background:#e3f4f1}.msg.no{background:#ffede8}.msg b{font-size:19px}.msg p{margin:6px 0 0}
+.end{background:#e3f4f1;border-radius:14px;padding:16px 18px;font-weight:600;font-size:19px;overflow-x:auto}
+.fin{text-align:center;padding:24px 0 0}.fin .core{background:#fff;border-radius:16px;padding:14px 20px;margin-top:18px}
+.tick{stroke-dasharray:60;animation:tick .5s ease-out}.moved{animation:slide .5s ease-out}
+@keyframes tick{from{stroke-dashoffset:60}to{stroke-dashoffset:0}}@keyframes in{from{opacity:0;transform:translateY(8px)}}@keyframes slide{from{transform:translate(-170px,-60px);opacity:.4}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.print{min-height:44px;padding:0 20px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600}
+.sheet{background:#fff;border-radius:16px;padding:22px;margin-bottom:20px;font-size:16px;line-height:1.6}
+.sheet p{margin:0 0 6px}.sheet h2{font-size:15px;color:var(--teal);margin:0 0 6px}.sheet section{padding:14px 0;border-top:1px solid var(--line)}
+.sh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.sh b{font-size:30px;line-height:1;color:var(--teal);font-variant-numeric:tabular-nums}.sh h1{margin:0;font-size:24px;flex:1 1 auto}.sh>span{font-size:14px;color:var(--mute)}
+.one{background:#e3f4f1;border-radius:10px;padding:10px 16px;font-size:19px;font-weight:700;margin:14px 0!important}
+.cols section:first-child{border-top:0}.key p{font-weight:700;font-size:17px}
+.sheet ol,.sheet ul{margin:0;padding-left:22px}.sheet li{margin-bottom:5px}.sheet li::marker{color:var(--teal);font-weight:700}
+.pic{text-align:center}.pic>svg{width:100%;max-width:250px;height:auto}.pic .eqbox{font-size:19px}.pic>p{font-size:15px;font-weight:600}
+.ask{font-weight:700}.ans{font-weight:700;margin-top:8px!important;background:#fff4d9;border-radius:8px;padding:6px 12px;display:inline-block}
+.wrong table{width:100%;border-collapse:collapse;table-layout:fixed}.wrong th{font-size:14px;text-align:left;padding:4px 8px 6px 0;color:#b3301a}.wrong th+th{color:var(--teal)}.wrong td{padding:8px 8px 8px 0;border-top:1px solid var(--line);vertical-align:top}.sheet .m{white-space:normal}
+.use{padding-bottom:0!important}
+@media(min-width:600px){.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}}
+@media print{@page{size:A4;margin:14mm}body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}#app{max-width:none;padding:0}.sheet h2{font-size:17px}.sh h1{font-size:27px}.sheet section{padding:11px 0}.one{font-size:21px}.wrong th{font-size:16px}.pic>svg{max-width:225px}.noprint{display:none}.sheet{font-size:17px;line-height:1.55;border-radius:0;padding:0;margin:0;break-after:page;break-inside:avoid}.sheet:last-child{break-after:auto}.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}}
+</style></head><body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script>
+/* ===== 도우미 ===== */
+function ri(a, b){ return a + Math.floor(Math.random() * (b - a + 1)); }
+function nz(a, b){ var x; do x = ri(a, b); while(!x); return x; }
+function one(a){ return a[ri(0, a.length - 1)]; }
+function sg(n){ return n < 0 ? "-" + (-n) : "+" + n; }
+function tm(c, v, first){ if(!c) return ""; var a = Math.abs(c); return (c < 0 ? "-" : first ? "" : "+") + (a === 1 && v ? "" : a) + v; }
+function P(a, b, c){ var s = tm(a, "x^2", true); s += tm(b, "x", !s); s += tm(c, "", !s); return s || "0"; }
+function F(r){ return "(x" + sg(-r) + ")"; }                 /* 근 r -> (x-r) */
+function par(n){ return n < 0 ? "(" + n + ")" : "" + n; }
+function V(a, p, q){ return tm(a, "(x" + sg(-p) + ")^2", true) + tm(q, ""); }   /* a(x-p)²+q */
+/* 빈칸: [[정답]] 숫자, [[정답|다른 보기|다른 보기]] 고르기 */
+var UNITS = [
+  {id:"m", name:"곱셈 공식", sub:"괄호를 푸는 법"},
+  {id:"f", name:"인수분해", sub:"다시 괄호로 묶는 법"},
+  {id:"e", name:"이차방정식", sub:"x의 값을 찾는 법"},
+  {id:"q", name:"이차함수", sub:"포물선을 읽는 법"},
+  {id:"b", name:"기초 다지기", sub:"여기서 막히면 먼저 보세요"}
+];
+var LESSONS = [
+{id:"m1", u:"m", name:"$(a+b)^2$과 $(a-b)^2$", plain:"합의 제곱과 차의 제곱", type:"g3u3t1", base:["b1"], fig:"square",
+ say:"$(x+3)^2$은 한 변의 길이가 $x+3$인 정사각형의 넓이입니다.",
+ core:["$(a+b)^2=a^2+2ab+b^2$", "$(a-b)^2=a^2-2ab+b^2$"],
+ note:"가운데 $2ab$는 똑같은 직사각형이 두 개라서 생깁니다. 단추로 $b$의 값을 바꿔 보세요.",
+ bad:"$(x+3)^2=x^2+9$", good:"$(x+3)^2=x^2+6x+9$", why:"직사각형 두 개의 넓이 $3x+3x$를 빠뜨렸습니다.",
+ ex:function(n){ var b = ri(2, 7), s = n ? -1 : 1;
+  return {q:"$(x" + sg(s * b) + ")^2$을 전개해 봅시다.", steps:[
+   ["앞의 제곱은 $x^2$, 뒤의 제곱은 $" + b + "^2=$[[" + b * b + "]]입니다.", "$" + b + "\\times" + b + "$를 계산하세요."],
+   ["가운데는 두 수의 곱의 $2$배입니다. $2\\times x\\times" + b + "=$[[" + 2 * b + "]]$x$", "$2\\times" + b + "$를 계산하세요."],
+   [(s > 0 ? "더하는 식" : "빼는 식") + "이므로 가운데 부호는 [[" + (s > 0 ? "$+$|$-$" : "$-$|$+$") + "]]입니다.", "괄호 안의 부호를 그대로 따라갑니다."]],
+   end:"$(x" + sg(s * b) + ")^2=" + P(1, 2 * s * b, b * b) + "$"}; },
+ pr:[function(){ var b = ri(2, 9); return {q:"$(x+" + b + ")^2=x^2+\\square x+" + b * b + "$에서 $\\square$에 알맞은 수는?", a:2 * b, s:"$2\\times" + b + "=" + 2 * b + "$입니다."}; },
+  function(){ var b = ri(2, 9); return {q:"$(x-" + b + ")^2$을 바르게 전개한 것은?", c:["$" + P(1, -2 * b, b * b) + "$", "$" + P(1, 2 * b, b * b) + "$", "$" + P(1, -2 * b, -b * b) + "$", "$" + P(1, 0, b * b) + "$"], s:"가운데는 $-2\\times" + b + "x$이고, 마지막은 $(-" + b + ")^2=+" + b * b + "$입니다."}; },
+  function(){ var a = ri(2, 4), b = one([1, 3, 5]); return {q:"$(" + a + "x+" + b + ")^2$을 전개했을 때, $x$의 계수는?", a:2 * a * b, s:"$2\\times" + a + "x\\times" + b + "=" + 2 * a * b + "x$입니다."}; }]},
+{id:"m2", u:"m", name:"$(a+b)(a-b)$", plain:"합과 차의 곱", type:"g3u3t1", base:["b1"], fig:"cut",
+ say:"큰 정사각형에서 작은 정사각형을 잘라 내고 남은 조각을 옮기면 직사각형이 됩니다.",
+ core:["$(a+b)(a-b)=a^2-b^2$"], note:"'옮겨 보기'를 눌러 보세요. 넓이는 그대로이고 모양만 바뀝니다.",
+ bad:"$(x+5)(x-5)=x^2-10x-25$", good:"$(x+5)(x-5)=x^2-25$", why:"$-5x$와 $+5x$가 더해져 $0$이 되므로 $x$가 있는 항은 사라집니다.",
+ ex:function(n){ var b = ri(2, 9), a = n ? ri(2, 5) : 1, A = a === 1 ? "x" : a + "x";
+  return {q:"$(" + A + "+" + b + ")(" + A + "-" + b + ")$를 전개해 봅시다.", steps:[
+   ["앞의 것은 $" + A + "$, 뒤의 것은 $" + b + "$로 같고 부호만 다릅니다. 이때 쓰는 공식은 [[$a^2-b^2$|$a^2+b^2$|$a^2-2ab+b^2$]]입니다.", "합과 차의 곱은 제곱의 차가 됩니다."],
+   ["앞의 제곱은 " + (a === 1 ? "$x^2$입니다. 뒤의 제곱은 $" + b + "^2=$[[" + b * b + "]]" : "$(" + A + ")^2=$[[" + a * a + "]]$x^2$") + (a === 1 ? "입니다." : "입니다."), a === 1 ? "$" + b + "\\times" + b + "$입니다." : "$" + a + "$도 함께 제곱합니다."],
+   ["두 제곱 사이의 부호는 [[$-$|$+$]]입니다.", "앞의 제곱에서 뒤의 제곱을 뺍니다."]],
+   end:"$(" + A + "+" + b + ")(" + A + "-" + b + ")=" + P(a * a, 0, -b * b) + "$"}; },
+ pr:[function(){ var b = ri(3, 9); return {q:"$(x+" + b + ")(x-" + b + ")$를 전개하면?", c:["$" + P(1, 0, -b * b) + "$", "$" + P(1, 0, b * b) + "$", "$" + P(1, -2 * b, -b * b) + "$", "$" + P(1, 0, -2 * b) + "$"], s:"앞의 제곱에서 뒤의 제곱을 빼면 $" + P(1, 0, -b * b) + "$입니다."}; },
+  function(){ var b = ri(1, 4), n = one([20, 30, 50, 100]); return {q:"$" + (n + b) + "\\times" + (n - b) + "=" + n + "^2-\\square$에서 $\\square$에 알맞은 수는?", a:b * b, s:"$(" + n + "+" + b + ")(" + n + "-" + b + ")=" + n + "^2-" + b + "^2$이므로 $" + b * b + "$입니다."}; },
+  function(){ var a = ri(2, 6), b = ri(1, 7); return {q:"$(" + a + "x+" + b + ")(" + a + "x-" + b + ")=\\square x^2-" + b * b + "$에서 $\\square$에 알맞은 수는?", a:a * a, s:"$(" + a + "x)^2=" + a * a + "x^2$입니다."}; }]},
+{id:"m3", u:"m", name:"$(x+a)(x+b)$", plain:"일차식 두 개의 곱", type:"g3u3t1", base:["b1"], fig:"rect",
+ say:"$(x+2)(x+3)$은 가로와 세로가 $x+2$, $x+3$인 직사각형의 넓이입니다.",
+ core:["$(x+a)(x+b)=x^2+(a+b)x+ab$"], note:"$x$ 앞에는 두 수의 합, 맨 끝에는 두 수의 곱이 옵니다.",
+ bad:"$(x+2)(x+3)=x^2+6x+5$", good:"$(x+2)(x+3)=x^2+5x+6$", why:"합과 곱의 자리를 바꾸어 썼습니다. 가운데가 합, 끝이 곱입니다.",
+ ex:function(n){ var a = ri(1, 6), b = n ? -ri(1, 6) : ri(1, 6); if(a + b === 0) b--;
+  return {q:"$(x+" + a + ")(x" + sg(b) + ")$" + "를 전개해 봅시다.", steps:[
+   ["가운데는 두 수의 합입니다. $" + a + "+" + par(b) + "=$[[" + (a + b) + "]]", "부호까지 함께 더하세요."],
+   ["끝은 두 수의 곱입니다. $" + a + "\\times" + par(b) + "=$[[" + a * b + "]]", b < 0 ? "양수와 음수의 곱은 음수입니다." : "두 수를 곱하세요."]],
+   end:"$(x+" + a + ")(x" + sg(b) + ")=" + P(1, a + b, a * b) + "$"}; },
+ pr:[function(){ var a = ri(1, 7), b = ri(1, 7); return {q:"$(x+" + a + ")(x+" + b + ")$를 전개했을 때, $x$의 계수는?", a:a + b, s:"$" + a + "+" + b + "=" + (a + b) + "$입니다."}; },
+  function(){ var a = ri(2, 7), b = ri(1, 7); return {q:"$(x-" + a + ")(x+" + b + ")$를 전개했을 때, 상수항은?", a:-a * b, s:"$(-" + a + ")\\times" + b + "=" + -a * b + "$입니다."}; },
+  function(){ var a = ri(2, 3), b = ri(1, 4), c = ri(1, 5); return {q:"$(" + a + "x+" + b + ")(x+" + c + ")$를 전개했을 때, $x$의 계수는?", a:a * c + b, s:"$" + a + "x\\times" + c + "$와 $" + b + "\\times x$를 더하면 $" + a * c + "x+" + (b === 1 ? "" : b) + "x=" + (a * c + b) + "x$입니다."}; }]},
+{id:"f1", u:"f", name:"공통인수로 묶기", plain:"공통인수로 묶기", type:"g3u3t2", base:["b1"], fig:"back",
+ say:"인수분해는 괄호를 푸는 일을 거꾸로 하는 것입니다. 맨 먼저 모든 항에 똑같이 들어 있는 것을 찾습니다.",
+ core:["$ma+mb=m(a+b)$"], note:"전개와 인수분해는 같은 식을 서로 반대 방향으로 바꾸는 일입니다.",
+ bad:"$2x^2+6x=x(2x+6)$", good:"$2x^2+6x=2x(x+3)$", why:"괄호 안에 아직 공통인수 $2$가 남아 있습니다. 묶을 수 있는 것은 모두 묶습니다.",
+ ex:function(n){ var m = ri(2, 6), b = ri(2, 7) * (n ? -1 : 1);
+  return {q:"$" + P(m, m * b, 0) + "$를 인수분해해 봅시다.", steps:[
+   ["두 수 $" + m + "$과 $" + m * Math.abs(b) + "$에 공통으로 들어 있는 가장 큰 수는 [[" + m + "]]입니다.", "$" + m * Math.abs(b) + "=" + m + "\\times" + Math.abs(b) + "$입니다."],
+   ["$x$도 두 항에 모두 들어 있으므로 공통인수는 [[$" + m + "x$|$" + m + "$|$x$|$" + m + "x^2$]]입니다.", "수와 문자를 모두 묶어 냅니다."],
+   ["묶고 남은 것을 괄호 안에 씁니다. $" + m + "x(x" + (b < 0 ? "-" : "+") + "$[[" + Math.abs(b) + "]]$)$", "$" + m * Math.abs(b) + "x\\div" + m + "x$를 계산하세요."]],
+   end:"$" + P(m, m * b, 0) + "=" + m + "x(x" + sg(b) + ")$"}; },
+ pr:[function(){ var m = ri(2, 6), b = ri(2, 8); return {q:"$" + P(m, m * b, 0) + "=" + m + "x(x+\\square)$에서 $\\square$에 알맞은 수는?", a:b, s:"$" + m * b + "x\\div" + m + "x=" + b + "$입니다."}; },
+  function(){ var b = ri(2, 9); return {q:"$x^2-" + b + "x$를 인수분해하면?", c:["$x(x-" + b + ")$", "$x(x+" + b + ")$", "$(x-" + b + ")^2$", "$" + b + "x(x-1)$"], s:"공통인수 $x$로 묶으면 $x(x-" + b + ")$입니다."}; },
+  function(){ var m = ri(2, 5), b = ri(2, 6); return {q:"$" + m + "ab+" + m * b + "a$를 인수분해하면?", c:["$" + m + "a(b+" + b + ")$", "$" + m + "(ab+" + b + ")$", "$a(" + m + "b+" + b + ")$", "$" + m + "a(b+" + m * b + ")$"], s:"공통인수는 $" + m + "a$이므로 $" + m + "a(b+" + b + ")$입니다."}; }]},
+{id:"f2", u:"f", name:"완전제곱식과 제곱의 차", plain:"완전제곱식과 제곱의 차", type:"g3u3t2", base:["m1", "m2"], fig:"missing",
+ say:"끝의 수가 어떤 수의 제곱이면 먼저 이 공식을 떠올립니다.",
+ core:["$a^2+2ab+b^2=(a+b)^2$", "$a^2-2ab+b^2=(a-b)^2$", "$a^2-b^2=(a+b)(a-b)$"],
+ note:"$x^2+6x$에 작은 정사각형 하나를 채우면 큰 정사각형이 됩니다. 채울 넓이는 $x$의 계수의 절반을 제곱한 수입니다.",
+ bad:"$x^2-16=(x-4)^2$", good:"$x^2-16=(x+4)(x-4)$", why:"$(x-4)^2$에는 $-8x$가 있습니다. 가운데 항이 없으면 합과 차의 곱입니다.",
+ ex:function(n){ var b = ri(2, 9); return n ? {q:"$x^2-" + b * b + "$를 인수분해해 봅시다.", steps:[
+   ["$" + b * b + "=$[[" + b + "]]$^2$입니다.", "같은 수를 두 번 곱해 $" + b * b + "$이 되는 수를 찾으세요."],
+   ["가운데 $x$항이 없고 빼는 식이므로 쓰는 공식은 [[$(a+b)(a-b)$|$(a-b)^2$|$(a+b)^2$]]입니다.", "제곱의 차는 합과 차의 곱이 됩니다."]], end:"$x^2-" + b * b + "=(x+" + b + ")(x-" + b + ")$"}
+  : {q:"$" + P(1, 2 * b, b * b) + "$를 인수분해해 봅시다.", steps:[
+   ["끝의 수 $" + b * b + "=$[[" + b + "]]$^2$입니다.", "같은 수를 두 번 곱해 $" + b * b + "$이 되는 수를 찾으세요."],
+   ["가운데가 맞는지 확인합니다. $2\\times" + b + "=$[[" + 2 * b + "]]", "$2$배를 하세요."],
+   ["$x$의 계수와 같으므로 이 식은 [[완전제곱식입니다|완전제곱식이 아닙니다]].", "가운데가 $2\\times" + b + "$이면 완전제곱식입니다."]], end:"$" + P(1, 2 * b, b * b) + "=(x+" + b + ")^2$"}; },
+ pr:[function(){ var b = ri(2, 9); return {q:"$" + P(1, -2 * b, b * b) + "=(x-\\square)^2$에서 $\\square$에 알맞은 수는?", a:b, s:"$" + b * b + "=" + b + "^2$이고 $2\\times" + b + "=" + 2 * b + "$이므로 $" + b + "$입니다."}; },
+  function(){ var b = ri(2, 9); return {q:"$x^2-" + b * b + "$를 인수분해하면?", c:["$(x+" + b + ")(x-" + b + ")$", "$(x-" + b + ")^2$", "$(x+" + b + ")^2$", "$(x+1)(x-" + b * b + ")$"], s:"$x^2-" + b + "^2=(x+" + b + ")(x-" + b + ")$입니다."}; },
+  function(){ var b = ri(2, 8); return {q:"$x^2+" + 2 * b + "x+\\square$가 완전제곱식이 되도록 하는 $\\square$의 값은?", a:b * b, s:"$" + 2 * b + "$의 절반은 $" + b + "$이고, $" + b + "^2=" + b * b + "$입니다."}; }]},
+{id:"f3", u:"f", name:"합과 곱으로 찾기", plain:"합과 곱으로 찾기", type:"g3u3t2", base:["m3"], fig:"pairs",
+ say:"$x^2+7x+12$를 인수분해하려면 곱이 $12$, 합이 $7$인 두 수를 찾습니다.",
+ core:["$x^2+(a+b)x+ab=(x+a)(x+b)$"], note:"먼저 곱이 되는 짝을 모두 적고, 그중에서 합이 맞는 것을 고릅니다. 아래에서 짝을 눌러 보세요.",
+ bad:"$x^2-5x+6=(x+2)(x+3)$", good:"$x^2-5x+6=(x-2)(x-3)$", why:"곱은 맞지만 합이 $5$입니다. 합이 $-5$가 되려면 두 수가 모두 음수여야 합니다.",
+ ex:function(n){ var a = ri(1, 5), b = a + ri(1, 4); if(n){ b = -b; }
+  var s = a + b, p = a * b, lo = Math.min(a, b), hi = Math.max(a, b);
+  return {q:"$" + P(1, s, p) + "$" + "를 인수분해해 봅시다.", steps:[
+   ["찾을 두 수의 곱은 $" + p + "$, 합은 [[" + s + "]]입니다.", "합은 $x$ 앞의 수입니다. 부호도 함께 봅니다."],
+   ["곱이 " + (p < 0 ? "음수이므로 두 수의 부호는 [[서로 다릅니다|서로 같습니다]]." : "양수이므로 두 수의 부호는 [[서로 같습니다|서로 다릅니다]]."), "같은 부호끼리 곱하면 양수, 다른 부호끼리 곱하면 음수입니다."],
+   ["곱과 합이 모두 맞는 두 수 중 작은 수는 [[" + lo + "]]입니다.", "$" + p + "$이 되는 짝을 차례로 적어 보세요."],
+   ["나머지 한 수는 [[" + hi + "]]입니다.", "$" + par(lo) + "\\times\\square=" + p + "$입니다."]],
+   end:"$" + P(1, s, p) + "=(x" + sg(lo) + ")(x" + sg(hi) + ")$"}; },
+ pr:[function(){ var a = ri(1, 4), b = a + ri(1, 5); return {q:"$" + P(1, a + b, a * b) + "=(x+" + a + ")(x+\\square)$에서 $\\square$에 알맞은 수는?", a:b, s:"곱이 $" + a * b + "$, 합이 $" + (a + b) + "$인 두 수는 $" + a + "$와 $" + b + "$입니다."}; },
+  function(){ var a = ri(1, 5), b = a + ri(1, 4); return {q:"$" + P(1, -a - b, a * b) + "$를 인수분해하면?", c:["$(x-" + a + ")(x-" + b + ")$", "$(x+" + a + ")(x+" + b + ")$", "$(x-" + a + ")(x+" + b + ")$", "$(x+" + a + ")(x-" + b + ")$"], s:"곱이 $" + a * b + "$, 합이 $" + -(a + b) + "$인 두 수는 $-" + a + "$와 $-" + b + "$입니다."}; },
+  function(){ var a = ri(1, 5), b = a + ri(1, 4); return {q:"$" + P(1, a - b, -a * b) + "$를 인수분해하면?", c:["$(x+" + a + ")(x-" + b + ")$", "$(x-" + a + ")(x+" + b + ")$", "$(x-" + a + ")(x-" + b + ")$", "$(x+" + a + ")(x+" + b + ")$"], s:"곱이 $" + -a * b + "$, 합이 $" + (a - b) + "$인 두 수는 $" + a + "$와 $-" + b + "$입니다."}; }]},
+{id:"f4", u:"f", name:"$x^2$ 앞에 수가 있을 때", plain:"x² 앞에 수가 있을 때", type:"g3u3t2", base:["f3"], fig:"cross",
+ say:"$2x^2+7x+3$처럼 $x^2$ 앞에 $1$이 아닌 수가 있으면 대각선으로 곱해서 맞춥니다.",
+ core:["$acx^2+(ad+bc)x+bd$", "$\\ \\ =(ax+b)(cx+d)$"], note:"왼쪽 두 수의 곱은 $x^2$의 계수, 오른쪽 두 수의 곱은 상수항입니다. 대각선으로 곱해 더한 값이 $x$의 계수와 같으면 성공입니다.",
+ bad:"$2x^2+7x+3=(2x+3)(x+1)$", good:"$2x^2+7x+3=(2x+1)(x+3)$", why:"$(2x+3)(x+1)$을 전개하면 가운데가 $5x$입니다. 대각선의 합을 꼭 확인합니다.",
+ ex:function(n){ var a = one([2, 3, 5]), b = ri(1, 3), d = ri(1, 4) * (n ? -1 : 1); if(b % a === 0) b = 1; if(a * d + b === 0) d--;
+  var m = a * d + b; return {q:"$" + P(a, m, b * d) + "$" + "을 인수분해해 봅시다.", steps:[
+   ["$x^2$의 계수 $" + a + "$를 곱으로 나누면 $" + a + "\\times$[[1]]입니다.", "$" + a + "$는 소수이므로 나누는 방법이 하나뿐입니다."],
+   ["상수항 $" + b * d + "$을 $" + b + "\\times$[[" + d + "]]로 나누어 봅니다.", "$" + b + "$에 무엇을 곱하면 $" + b * d + "$이 될까요?"],
+   ["대각선으로 곱합니다. $" + a + "\\times" + par(d) + "=$[[" + a * d + "]]", "부호를 조심하세요."],
+   ["다른 대각선 $1\\times" + b + "$과 더하면 [[" + m + "]]입니다. $x$의 계수와 같습니다.", "$" + par(a * d) + "+" + b + "$입니다."]],
+   end:"$" + P(a, m, b * d) + "=(" + a + "x+" + b + ")(x" + sg(d) + ")$"}; },
+ pr:[function(){ var a = one([2, 3]), b = 1, d = ri(2, 6); return {q:"$" + P(a, a * d + b, b * d) + "=(" + a + "x+1)(x+\\square)$에서 $\\square$에 알맞은 수는?", a:d, s:"상수항에서 $1\\times\\square=" + d + "$이고, $" + a + "\\times" + d + "+1=" + (a * d + 1) + "$로 가운데도 맞습니다."}; },
+  function(){ var a = one([2, 3]), d = ri(2, 5); return {q:"$" + P(a, a * d + 1, d) + "$를 인수분해하면?", c:["$(" + a + "x+1)(x+" + d + ")$", "$(" + a + "x+" + d + ")(x+1)$", "$(" + a + "x-1)(x-" + d + ")$", "$(" + a + "x+1)(x-" + d + ")$"], s:"대각선의 합 $" + a + "\\times" + d + "+1\\times1=" + (a * d + 1) + "$이 $x$의 계수와 같습니다."}; },
+  function(){ var a = one([2, 3]), d = ri(2, 5), m = a * d - 1; return {q:"$" + P(a, -m, -d) + "$를 인수분해하면?", c:["$(" + a + "x+1)(x-" + d + ")$", "$(" + a + "x-1)(x+" + d + ")$", "$(" + a + "x+1)(x+" + d + ")$", "$(" + a + "x-1)(x-" + d + ")$"], s:"$" + a + "\\times(-" + d + ")+1\\times1=" + -m + "$이므로 가운데가 맞습니다."}; }]},
+{id:"e1", u:"e", name:"인수분해로 풀기", plain:"인수분해로 풀기", type:"g3u4t1", base:["f3"], fig:"zero",
+ say:"두 수를 곱해서 $0$이 되려면 둘 중 적어도 하나는 $0$이어야 합니다.",
+ core:["$AB=0$이면 $A=0$ 또는 $B=0$"], note:"단추로 $x$의 값을 바꿔 보세요. 곱이 $0$이 되는 때가 이차방정식의 해입니다.",
+ bad:"$(x-2)(x+3)=0$의 해는 $x=-2$, $x=3$", good:"$x=2$ 또는 $x=-3$", why:"괄호 안이 $0$이 되는 수를 찾아야 합니다. 괄호 안의 부호와 반대가 됩니다.",
+ ex:function(n){ var a = ri(1, 5), b = a + ri(1, 4); if(n) a = -a; var s = a + b, p = a * b, lo = Math.min(a, b), hi = Math.max(a, b);
+  return {q:"$" + P(1, -s, p) + "=0$을 풀어 봅시다.", steps:[
+   ["왼쪽을 인수분해하면 [[$" + F(lo) + F(hi) + "$|$" + F(-lo) + F(-hi) + "$|$" + F(lo) + F(-hi) + "$]]$=0$입니다.", "곱이 $" + p + "$, 합이 $" + -s + "$인 두 수를 찾으세요."],
+   ["$x" + sg(-lo) + "=0$에서 $x=$[[" + lo + "]]입니다.", "괄호 안이 $0$이 되게 하는 수입니다."],
+   ["$x" + sg(-hi) + "=0$에서 $x=$[[" + hi + "]]입니다.", "괄호 안이 $0$이 되게 하는 수입니다."]],
+   end:"$x=" + lo + "$ 또는 $x=" + hi + "$"}; },
+ pr:[function(){ var a = ri(1, 6), b = ri(1, 6); return {q:"$(x-" + a + ")(x+" + b + ")=0$의 두 근 중 양수인 것은?", a:a, s:"$x-" + a + "=0$에서 $x=" + a + "$, $x+" + b + "=0$에서 $x=-" + b + "$입니다."}; },
+  function(){ var b = ri(2, 9); return {q:"$x^2-" + b + "x=0$의 해는?", c:["$x=0$ 또는 $x=" + b + "$", "$x=" + b + "$", "$x=0$ 또는 $x=-" + b + "$", "$x=" + b + "$ 또는 $x=-" + b + "$"], s:"$x(x-" + b + ")=0$이므로 $x=0$ 또는 $x=" + b + "$입니다. $x=0$을 빠뜨리지 마세요."}; },
+  function(){ var a = ri(1, 5), b = a + ri(1, 4); return {q:"$" + P(1, -a - b, a * b) + "=0$의 두 근 중 큰 것은?", a:b, s:"$(x-" + a + ")(x-" + b + ")=0$이므로 $x=" + a + "$ 또는 $x=" + b + "$입니다."}; }]},
+{id:"e2", u:"e", name:"제곱근으로 풀기", plain:"제곱근으로 풀기", type:"g3u4t1", base:["b2", "f2"], fig:"missing",
+ say:"$(x-1)^2=5$처럼 제곱만 남은 모양이면 바로 제곱근을 구하면 됩니다.",
+ core:["$x^2=k$이면 $x=\\pm\\sqrt{k}$", "$(x-p)^2=k$이면 $x=p\\pm\\sqrt{k}$"], note:"이 모양이 아니면 양변에 같은 수를 더해 완전제곱식을 만듭니다. 더할 수는 $x$의 계수의 절반을 제곱한 수입니다.",
+ bad:"$x^2=9$이면 $x=3$", good:"$x^2=9$이면 $x=3$ 또는 $x=-3$", why:"$(-3)^2$도 $9$입니다. 제곱해서 양수가 되는 수는 두 개입니다.",
+ ex:function(n){ if(!n){ var p = ri(1, 6), k = one([2, 3, 5, 7]); return {q:"$(x-" + p + ")^2=" + k + "$를 풀어 봅시다.", steps:[
+   ["제곱해서 $" + k + "$가 되는 수는 [[$\\pm\\sqrt{" + k + "}$|$\\sqrt{" + k + "}$|$\\pm" + k + "$]]입니다.", "양수와 음수 두 개가 있습니다."],
+   ["$x-" + p + "=\\pm\\sqrt{" + k + "}$이므로 $-" + p + "$을 오른쪽으로 옮기면 $x=$[[" + p + "]]$\\pm\\sqrt{" + k + "}$입니다.", "옮기면 부호가 바뀝니다."]], end:"$x=" + p + "\\pm\\sqrt{" + k + "}$"}; }
+  var h = ri(2, 5), k = one([2, 3, 5, 7]), c = k - h * h; return {q:"$" + P(1, 2 * h, 0) + "=" + c + "$을 완전제곱식을 이용해 풀어 봅시다.", steps:[
+   ["$x$의 계수 $" + 2 * h + "$의 절반은 [[" + h + "]]입니다.", "$2$로 나누세요."],
+   ["절반을 제곱한 [[" + h * h + "]]를 양변에 더합니다.", "$" + h + "\\times" + h + "$입니다."],
+   ["왼쪽은 $(x+" + h + ")^2$, 오른쪽은 $" + c + "+" + h * h + "=$[[" + k + "]]입니다.", "더한 값을 계산하세요."]], end:"$(x+" + h + ")^2=" + k + "$이므로 $x=-" + h + "\\pm\\sqrt{" + k + "}$"}; },
+ pr:[function(){ var k = ri(2, 9); return {q:"$x^2=" + k * k + "$의 두 근 중 음수인 것은?", a:-k, s:"$x=" + k + "$ 또는 $x=-" + k + "$입니다."}; },
+  function(){ var p = ri(2, 7), k = ri(2, 6); return {q:"$(x-" + p + ")^2=" + k * k + "$의 두 근 중 큰 것은?", a:p + k, s:"$x-" + p + "=\\pm" + k + "$이므로 $x=" + (p + k) + "$ 또는 $x=" + (p - k) + "$입니다."}; },
+  function(){ var h = ri(2, 8); return {q:"$x^2+" + 2 * h + "x$에 어떤 수를 더하면 완전제곱식이 될까요?", a:h * h, s:"$" + 2 * h + "$의 절반 $" + h + "$을 제곱한 $" + h * h + "$입니다."}; }]},
+{id:"e3", u:"e", name:"근의 공식", plain:"근의 공식", type:"g3u4t1", base:["e2"], fig:"abc",
+ say:"인수분해가 안 되어도 이 공식만 있으면 모든 이차방정식을 풀 수 있습니다.",
+ core:["$ax^2+bx+c=0$의 해는", "$x=\\dfrac{-b\\pm\\sqrt{b^2-4ac}}{2a}$"], note:"$a$, $b$, $c$를 부호까지 정확히 읽는 것이 가장 중요합니다.",
+ bad:"$x^2-3x+1=0$에서 $b=3$", good:"$b=-3$이므로 $-b=3$", why:"$b$에는 앞의 부호까지 들어갑니다.",
+ ex:function(n){ var a, b, c, D; do { a = n ? 2 : 1; b = nz(-7, 7); c = nz(-4, 4); D = b * b - 4 * a * c; } while(D < 2 || D > 60 || b % 2 === 0 || /^(4|9|16|25|36|49)$/.test(D) || [8, 12, 18, 20, 24, 27, 28, 32, 40, 44, 45, 48, 50, 52, 54, 56, 60].indexOf(D) >= 0);
+  return {q:"$" + P(a, b, c) + "=0$을 풀어 봅시다.", steps:[
+   ["계수를 읽으면 $a=" + a + "$, $b=$[[" + b + "]]입니다.", "$x$ 앞의 수입니다. 부호도 함께 읽으세요."],
+   ["$c=$[[" + c + "]]입니다.", "문자가 없는 수입니다. 부호도 함께 읽으세요."],
+   ["근호 안을 계산합니다. $" + par(b) + "^2-4\\times" + a + "\\times" + par(c) + "=$[[" + D + "]]", "$" + b * b + (4 * a * c > 0 ? "-" + 4 * a * c : "+" + -4 * a * c) + "$입니다."],
+   ["분모는 $2a=$[[" + 2 * a + "]]이고, 분자의 앞은 $-b=" + -b + "$입니다.", "$2\\times" + a + "$입니다."]],
+   end:"$x=\\dfrac{" + -b + "\\pm\\sqrt{" + D + "}}{" + 2 * a + "}$"}; },
+ pr:[function(){ var b = nz(-7, 7), c = nz(-5, 5); return {q:"$" + P(1, b, c) + "=0$에서 근의 공식에 넣을 $b$의 값은?", a:b, s:"$x$ 앞의 수를 부호까지 읽으면 $b=" + b + "$입니다."}; },
+  function(){ var b = one([3, 5, 7]), c = one([-2, -1, 1]); return {q:"$" + P(1, b, c) + "=0$에서 $b^2-4ac$의 값은?", a:b * b - 4 * c, s:"$" + b + "^2-4\\times1\\times" + par(c) + "=" + (b * b - 4 * c) + "$입니다."}; },
+  function(){ var b = one([3, 5]), D = b * b - 4; return {q:"$x^2-" + b + "x+1=0$의 해는?", c:["$x=\\dfrac{" + b + "\\pm\\sqrt{" + D + "}}{2}$", "$x=\\dfrac{-" + b + "\\pm\\sqrt{" + D + "}}{2}$", "$x=\\dfrac{" + b + "\\pm\\sqrt{" + (b * b + 4) + "}}{2}$", "$x=" + b + "\\pm\\sqrt{" + D + "}$"], s:"$a=1$, $b=-" + b + "$, $c=1$이므로 $-b=" + b + "$, $b^2-4ac=" + D + "$입니다."}; }]},
+{id:"e4", u:"e", name:"근의 개수와 중근", plain:"근의 개수와 중근", type:"g3u4t2", base:["e3"], fig:"count",
+ say:"근이 몇 개인지는 근호 안의 $b^2-4ac$만 보면 알 수 있습니다.",
+ core:["$b^2-4ac>0$이면 근이 $2$개", "$b^2-4ac=0$이면 근이 $1$개 (중근)", "$b^2-4ac<0$이면 근이 없음"], note:"단추로 포물선을 위아래로 옮겨 보세요. $x$축과 만나는 점의 개수가 근의 개수입니다. 고1에서는 이 값을 판별식이라고 부릅니다.",
+ bad:"$b^2-4ac=0$이면 근이 $0$개", good:"$b^2-4ac=0$이면 근이 $1$개", why:"값이 $0$인 것과 근이 없는 것은 다릅니다. 음수일 때 근이 없습니다.",
+ ex:function(n){ var b = 2 * ri(1, 4), k = b / 2; if(n) return {q:"$x^2-" + b + "x+k=0$이 중근을 가질 때, $k$의 값을 구해 봅시다.", steps:[
+   ["중근을 가지면 $b^2-4ac$의 값은 [[0]]입니다.", "근이 하나만 있는 경우입니다."],
+   ["$(-" + b + ")^2-4k=0$에서 $4k=$[[" + b * b + "]]입니다.", "$" + b + "$을 제곱하세요."], ["따라서 $k=$[[" + k * k + "]]입니다.", "$4$로 나누세요."]], end:"$k=" + k * k + "$이고, 이때 $x^2-" + b + "x+" + k * k + "=(x-" + k + ")^2$입니다."};
+  var c = k * k + one([-2, 0, 2]); if(c === 0) c = k * k; var D = b * b - 4 * c; return {q:"$" + P(1, b, c) + "=0$의 근의 개수를 알아봅시다.", steps:[
+   ["$b^2=$[[" + b * b + "]]입니다.", "$" + b + "\\times" + b + "$입니다."], ["$4ac=4\\times1\\times" + c + "=$[[" + 4 * c + "]]입니다.", "곱하세요."],
+   ["빼면 $" + D + "$이므로 근은 [[" + (D > 0 ? "2개입니다|1개입니다|없습니다" : D === 0 ? "1개입니다|2개입니다|없습니다" : "없습니다|1개입니다|2개입니다") + "]].", "양수이면 2개, 0이면 1개, 음수이면 없습니다."]], end:"$b^2-4ac=" + D + "$이므로 " + (D > 0 ? "서로 다른 두 근을 갖습니다." : D === 0 ? "중근을 갖습니다." : "근이 없습니다.")}; },
+ pr:[function(){ var b = one([2, 4, 6]), c = b * b / 4 + one([-1, 0, 1]), D; if(c === 0) c = 1; D = b * b - 4 * c; return {q:"$" + P(1, b, c) + "=0$의 서로 다른 근의 개수는?", a:D > 0 ? 2 : D === 0 ? 1 : 0, s:"$" + b + "^2-4\\times" + c + "=" + D + "$이므로 " + (D > 0 ? "$2$개입니다." : D === 0 ? "$1$개입니다." : "$0$개입니다.")}; },
+  function(){ var h = ri(1, 7); return {q:"$x^2+" + 2 * h + "x+k=0$이 중근을 가질 때, $k$의 값은?", a:h * h, s:"$" + 2 * h + "$의 절반을 제곱하면 $" + h + "^2=" + h * h + "$입니다."}; },
+  function(){ var p = ri(1, 8); return {q:"$" + P(1, -2 * p, p * p) + "=0$의 중근은?", a:p, s:"$(x-" + p + ")^2=0$이므로 $x=" + p + "$입니다."}; }]},
+{id:"e5", u:"e", name:"문장을 식으로 바꾸기", plain:"문장을 식으로 바꾸기", type:"g3u4t3", base:["e1", "b4"], fig:"field",
+ say:"활용 문제는 늘 같은 네 걸음으로 풉니다.",
+ core:["① 구하는 것을 $x$로 놓기", "② 문장을 식으로 쓰기", "③ 방정식 풀기", "④ 답이 문장에 맞는지 확인하기"], note:"길이, 나이, 개수는 음수가 될 수 없습니다. 마지막에 꼭 확인합니다.",
+ bad:"길이가 $x=-8$ 또는 $x=5$", good:"길이는 양수이므로 $5$", why:"방정식의 해가 두 개라고 답도 두 개인 것은 아닙니다.",
+ ex:function(n){ if(n){ var k = ri(3, 9); return {q:"연속한 두 자연수의 곱이 $" + k * (k + 1) + "$입니다. 두 수를 구해 봅시다.", steps:[
+   ["작은 수를 $x$라고 하면 큰 수는 [[$x+1$|$x-1$|$2x$]]입니다.", "연속한 자연수는 $1$씩 커집니다."], ["식을 세우면 $x(x+1)=$[[" + k * (k + 1) + "]]입니다.", "문장에서 곱이 얼마인지 찾으세요."],
+   ["정리하면 $x^2+x-" + k * (k + 1) + "=0$이고, $(x+" + (k + 1) + ")(x-" + k + ")=0$입니다. 자연수인 해는 $x=$[[" + k + "]]입니다.", "음수는 자연수가 아닙니다."]], end:"두 수는 $" + k + "$과 $" + (k + 1) + "$입니다."}; }
+  var x = ri(3, 8), d = ri(2, 5); return {q:"가로가 세로보다 $" + d + "$ cm 더 긴 직사각형의 넓이가 $" + x * (x + d) + "$ cm²입니다. 세로의 길이를 구해 봅시다.", steps:[
+   ["세로를 $x$ cm라고 하면 가로는 [[$x+" + d + "$|$x-" + d + "$|$" + d + "x$]] cm입니다.", "가로가 더 깁니다."], ["넓이는 가로와 세로의 곱이므로 $x(x+" + d + ")=$[[" + x * (x + d) + "]]입니다.", "문장에서 넓이를 찾으세요."],
+   ["$" + P(1, d, -x * (x + d)) + "=0$을 풀면 $(x+" + (x + d) + ")(x-" + x + ")=0$입니다. 길이는 양수이므로 $x=$[[" + x + "]]입니다.", "괄호 안이 $0$이 되는 수 중에서 양수를 고르세요."]], end:"세로의 길이는 $" + x + "$ cm입니다."}; },
+ pr:[function(){ var x = ri(3, 8), d = ri(1, 4); return {q:"세로가 $x$ cm, 가로가 $(x+" + d + ")$ cm인 직사각형의 넓이가 $" + x * (x + d) + "$ cm²입니다. $x$의 값은?", a:x, s:"$x(x+" + d + ")=" + x * (x + d) + "$에서 $x=" + x + "$ 또는 $x=-" + (x + d) + "$이고, 길이는 양수이므로 $" + x + "$입니다."}; },
+  function(){ var k = ri(4, 10); return {q:"연속한 두 자연수의 곱이 $" + k * (k + 1) + "$일 때, 작은 수는?", a:k, s:"$x(x+1)=" + k * (k + 1) + "$이므로 $x=" + k + "$입니다."}; },
+  function(){ var t = ri(2, 4), v = 5 * t; return {q:"공을 던진 지 $t$초 후의 높이가 $(" + v + "t-5t^2)$ m입니다. 공이 땅에 떨어지는 것은 몇 초 후일까요?", a:t, s:"땅에서는 높이가 $0$입니다. $" + v + "t-5t^2=0$, 곧 $5t(" + t + "-t)=0$에서 $t>0$이므로 $t=" + t + "$입니다."}; }]},
+{id:"q1", u:"q", name:"$y=ax^2$의 그래프", plain:"y=ax²의 그래프", type:"g3u5t2", base:["b3"], fig:"pa",
+ say:"포물선의 모양은 $x^2$ 앞의 수 $a$가 정합니다.",
+ core:["$a>0$이면 아래로 볼록, $a<0$이면 위로 볼록", "$a$의 절댓값이 클수록 폭이 좁아짐"], note:"단추로 $a$의 값을 바꿔 보세요. 꼭짓점은 늘 원점이고, $y$축을 기준으로 대칭입니다.",
+ bad:"$y=-3x^2$이 $y=x^2$보다 폭이 넓다", good:"$y=-3x^2$이 폭이 더 좁다", why:"폭은 부호를 뗀 크기로 비교합니다. $3$이 $1$보다 크므로 더 좁습니다.",
+ ex:function(n){ var a = n ? -ri(2, 4) : ri(2, 4), x = n ? 2 : 3; return {q:"$y=" + a + "x^2$의 그래프를 읽어 봅시다.", steps:[
+   ["$a=" + a + "$" + (a < 0 ? "으로 음수" : "로 양수") + "이므로 [[" + (a > 0 ? "아래로 볼록|위로 볼록" : "위로 볼록|아래로 볼록") + "]]한 포물선입니다.", "양수이면 그릇 모양, 음수이면 산 모양입니다."],
+   ["$x=" + x + "$일 때, $x^2=$[[" + x * x + "]]입니다.", "제곱을 먼저 계산합니다."], ["따라서 $y=" + a + "\\times" + x * x + "=$[[" + a * x * x + "]]입니다.", "부호를 조심하세요."]], end:"이 그래프는 점 $(" + x + ",\\ " + a * x * x + ")$" + "를 지납니다."}; },
+ pr:[function(){ var a = nz(-4, 4), x = ri(1, 3); return {q:"$y=" + tm(a, "x^2", true) + "$의 그래프가 점 $(" + x + ",\\ k)$를 지날 때, $k$의 값은?", a:a * x * x, s:"$k=" + a + "\\times" + x + "^2=" + a * x * x + "$입니다."}; },
+  function(){ return {q:"다음 중 그래프의 폭이 가장 좁은 것은?", c:["$y=-4x^2$", "$y=3x^2$", "$y=-x^2$", "$y=2x^2$"], s:"부호를 떼고 비교하면 $4$가 가장 크므로 $y=-4x^2$의 폭이 가장 좁습니다."}; },
+  function(){ var a = ri(2, 5); return {q:"$y=-" + a + "x^2$의 그래프에 대한 설명으로 옳은 것은?", c:["위로 볼록한 포물선이다.", "아래로 볼록한 포물선이다.", "꼭짓점이 $(0,\\ -" + a + ")$이다.", "$x$축을 기준으로 대칭이다."], s:"$-" + a + "<0$이므로 위로 볼록하고, 꼭짓점은 원점, 대칭축은 $y$축입니다."}; }]},
+{id:"q2", u:"q", name:"$y=a(x-p)^2+q$의 그래프", plain:"y=a(x-p)²+q의 그래프", type:"g3u5t2", base:["q1"], fig:"pv",
+ say:"$y=ax^2$의 그래프를 옆으로 $p$만큼, 위로 $q$만큼 옮긴 것입니다.",
+ core:["꼭짓점은 $(p,\\ q)$", "축의 방정식은 $x=p$"], note:"단추로 $p$와 $q$를 바꾸며 꼭짓점이 어디로 가는지 보세요.",
+ bad:"$y=(x+2)^2+3$의 꼭짓점은 $(2,\\ 3)$", good:"꼭짓점은 $(-2,\\ 3)$", why:"$x+2=x-(-2)$이므로 $p=-2$입니다. 괄호 안은 부호가 반대입니다.",
+ ex:function(n){ var p = n ? -ri(1, 5) : ri(1, 5), q = nz(-5, 5), a = one([1, 2, -1, -2]); return {q:"$y=" + V(a, p, q) + "$의 꼭짓점을 찾아봅시다.", steps:[
+   ["괄호 안 $x" + sg(-p) + "$" + "가 $0$이 되는 $x$의 값은 [[" + p + "]]입니다.", "$x" + sg(-p) + "=0$을 푸세요."], ["그때 $y$의 값은 [[" + q + "]]입니다.", "괄호가 $0$이 되면 뒤의 수만 남습니다."],
+   ["$a=" + a + "$이므로 [[" + (a > 0 ? "아래로 볼록|위로 볼록" : "위로 볼록|아래로 볼록") + "]]합니다.", "$a$의 부호를 보세요."]], end:"꼭짓점은 $(" + p + ",\\ " + q + ")$, 축의 방정식은 $x=" + p + "$입니다."}; },
+ pr:[function(){ var p = ri(1, 6), q = nz(-6, 6); return {q:"$y=(x-" + p + ")^2" + sg(q) + "$의 그래프의 꼭짓점의 $x$좌표는?", a:p, s:"$x-" + p + "=0$에서 $x=" + p + "$입니다."}; },
+  function(){ var p = ri(1, 6), q = ri(1, 6); return {q:"$y=-(x+" + p + ")^2+" + q + "$의 그래프의 꼭짓점은?", c:["$(-" + p + ",\\ " + q + ")$", "$(" + p + ",\\ " + q + ")$", "$(-" + p + ",\\ -" + q + ")$", "$(" + p + ",\\ -" + q + ")$"], s:"$x+" + p + "=0$에서 $x=-" + p + "$이고, 그때 $y=" + q + "$입니다."}; },
+  function(){ var p = ri(1, 5), q = ri(1, 5); return {q:"$y=x^2$의 그래프를 $x$축의 방향으로 $" + p + "$만큼, $y$축의 방향으로 $" + q + "$만큼 옮긴 그래프의 식은?", c:["$y=(x-" + p + ")^2+" + q + "$", "$y=(x+" + p + ")^2+" + q + "$", "$y=(x-" + p + ")^2-" + q + "$", "$y=(x-" + q + ")^2+" + (p === q ? p + 1 : p) + "$"], s:"꼭짓점이 $(" + p + ",\\ " + q + ")$로 옮겨지므로 $y=(x-" + p + ")^2+" + q + "$입니다."}; }]},
+{id:"q3", u:"q", name:"꼭짓점 모양으로 바꾸기", plain:"꼭짓점 모양으로 바꾸기", type:"g3u5t1", base:["f2", "q2"], fig:"vertex",
+ say:"$y=x^2-6x+11$은 꼭짓점이 보이지 않습니다. 완전제곱식을 만들면 꼭짓점이 나타납니다.",
+ core:["$y=x^2-6x+11$", "$\\ \\ =(x^2-6x+9)-9+11$", "$\\ \\ =(x-3)^2+2$"], note:"$x$의 계수의 절반을 제곱한 수를 더하고, 바로 빼 줍니다. 더한 만큼 빼야 식이 달라지지 않습니다.",
+ bad:"$x^2-6x+11=(x-3)^2+11$", good:"$x^2-6x+11=(x-3)^2+2$", why:"$9$를 더해 완전제곱식을 만들었으면 $9$를 다시 빼야 합니다.",
+ ex:function(n){ var p = ri(1, 5), q = nz(-5, 6), s = n ? -1 : 1, c = p * p + q; if(c === 0){ q++; c++; } return {q:"$y=" + P(1, -2 * s * p, c) + "$의 꼭짓점을 구해 봅시다.", steps:[
+   ["$x$의 계수의 절반은 [[" + -s * p + "]]입니다.", "부호를 그대로 두고 $2$로 나누세요."], ["제곱하면 [[" + p * p + "]]입니다. 이 수를 더하고 바로 뺍니다.", "음수도 제곱하면 양수입니다."],
+   ["남은 수를 계산하면 $-" + p * p + sg(c) + "=$[[" + q + "]]입니다.", "뺀 수와 원래 있던 수를 더합니다."], ["꼭짓점의 $x$좌표는 [[" + s * p + "]]입니다.", "$x" + sg(-s * p) + "=0$을 푸세요."]], end:"$y=" + V(1, s * p, q) + "$이므로 꼭짓점은 $(" + s * p + ",\\ " + q + ")$입니다."}; },
+ pr:[function(){ var p = ri(1, 6), c = ri(1, 9); return {q:"$y=" + P(1, -2 * p, c) + "$의 그래프의 꼭짓점의 $x$좌표는?", a:p, s:"$-" + 2 * p + "$의 절반은 $-" + p + "$이므로 $(x-" + p + ")^2$ 꼴이 되고, $x$좌표는 $" + p + "$입니다."}; },
+  function(){ var p = ri(1, 5), q = ri(1, 6); return {q:"$y=" + P(1, -2 * p, p * p + q) + "=(x-" + p + ")^2+\\square$에서 $\\square$에 알맞은 수는?", a:q, s:"$-" + p * p + "+" + (p * p + q) + "=" + q + "$입니다."}; },
+  function(){ var p = ri(1, 4), q = ri(1, 5); return {q:"$y=" + P(1, 2 * p, p * p - q) + "$의 그래프의 꼭짓점은?", c:["$(-" + p + ",\\ -" + q + ")$", "$(" + p + ",\\ -" + q + ")$", "$(-" + p + ",\\ " + q + ")$", "$(" + p + ",\\ " + q + ")$"], s:"$y=(x+" + p + ")^2-" + q + "$이므로 꼭짓점은 $(-" + p + ",\\ -" + q + ")$입니다."}; }]},
+{id:"q4", u:"q", name:"최댓값과 최솟값", plain:"최댓값과 최솟값", type:"g3u5t3", base:["q3"], fig:"pm",
+ say:"포물선에서 가장 높거나 가장 낮은 곳은 꼭짓점입니다.",
+ core:["$a>0$이면 꼭짓점에서 최솟값 $q$", "$a<0$이면 꼭짓점에서 최댓값 $q$"], note:"아래로 볼록하면 가장 낮은 곳만 있고, 위로 볼록하면 가장 높은 곳만 있습니다.",
+ bad:"$y=(x-2)^2+5$의 최솟값은 $2$", good:"최솟값은 $5$", why:"$2$는 최솟값을 갖는 $x$의 값입니다. 최솟값은 그때의 $y$의 값입니다.",
+ ex:function(n){ var p = nz(-4, 5), q = nz(-5, 9), a = n ? -one([1, 2, 3]) : one([1, 2, 3]); return {q:"$y=" + V(a, p, q) + "$의 최댓값 또는 최솟값을 구해 봅시다.", steps:[
+   ["$a=" + a + "$이므로 그래프는 [[" + (a > 0 ? "아래로 볼록|위로 볼록" : "위로 볼록|아래로 볼록") + "]]합니다.", "$a$의 부호를 보세요."], ["따라서 이 함수에는 [[" + (a > 0 ? "최솟값|최댓값" : "최댓값|최솟값") + "]]이 있습니다.", "그릇 모양이면 가장 낮은 곳, 산 모양이면 가장 높은 곳이 있습니다."],
+   ["$x=" + p + "$일 때 그 값은 [[" + q + "]]입니다.", "꼭짓점의 $y$좌표입니다."]], end:"$x=" + p + "$에서 " + (a > 0 ? "최솟값" : "최댓값") + " $" + q + "$" + "을 갖습니다."}; },
+ pr:[function(){ var p = ri(1, 6), q = nz(-8, 8); return {q:"$y=(x-" + p + ")^2" + sg(q) + "$의 최솟값은?", a:q, s:"꼭짓점 $(" + p + ",\\ " + q + ")$에서 가장 작으므로 $" + q + "$입니다."}; },
+  function(){ var p = ri(1, 6), q = ri(1, 9); return {q:"$y=-2(x+" + p + ")^2+" + q + "$의 최댓값은?", a:q, s:"꼭짓점 $(-" + p + ",\\ " + q + ")$에서 가장 크므로 $" + q + "$입니다."}; },
+  function(){ var p = ri(1, 4), q = ri(1, 6); return {q:"$y=" + P(1, -2 * p, p * p + q) + "$의 최솟값은?", a:q, s:"$y=(x-" + p + ")^2+" + q + "$이므로 최솟값은 $" + q + "$입니다."}; }]},
+{id:"b1", u:"b", name:"괄호 풀기와 동류항", plain:"괄호 풀기와 동류항", type:"u3t3", grade:"중1", base:[], fig:"dist",
+ say:"괄호 앞의 수는 괄호 안의 모든 항에 곱합니다.",
+ core:["$k(a+b)=ka+kb$", "$3x+2x=5x$"], note:"문자가 같은 것끼리만 더할 수 있습니다. $3x$와 $2$는 더할 수 없습니다.",
+ bad:"$3(x+2)=3x+2$", good:"$3(x+2)=3x+6$", why:"뒤에 있는 $2$에도 $3$을 곱해야 합니다.",
+ ex:function(n){ var k = ri(2, 5) * (n ? -1 : 1), b = ri(1, 6), c = ri(1, 6); if(k + c === 0) c++; return {q:"$" + k + "(x+" + b + ")+" + (c === 1 ? "" : c) + "x$를 간단히 해 봅시다.", steps:[
+   ["괄호를 풀면 $" + k + "x$와 [[" + k * b + "]]입니다.", "$" + k + "\\times" + b + "$입니다."], ["$x$끼리 더하면 $" + k + "x+" + (c === 1 ? "" : c) + "x=$[[" + (k + c) + "]]$x$입니다.", "앞의 수끼리 더하세요."]], end:"$" + tm(k + c, "x", true) + sg(k * b) + "$"}; },
+ pr:[function(){ var k = ri(2, 6), b = ri(2, 6); return {q:"$" + k + "(x+" + b + ")=" + k + "x+\\square$에서 $\\square$에 알맞은 수는?", a:k * b, s:"$" + k + "\\times" + b + "=" + k * b + "$입니다."}; },
+  function(){ var k = ri(2, 5), b = ri(2, 6); return {q:"$-" + k + "(x-" + b + ")$를 풀면?", c:["$-" + k + "x+" + k * b + "$", "$-" + k + "x-" + k * b + "$", "$-" + k + "x-" + b + "$", "$" + k + "x+" + k * b + "$"], s:"$(-" + k + ")\\times(-" + b + ")=+" + k * b + "$입니다."}; },
+  function(){ var a = ri(4, 9), b = ri(1, 3); return {q:"$" + a + "x-" + (b === 1 ? "" : b) + "x=\\square x$에서 $\\square$에 알맞은 수는?", a:a - b, s:"$" + a + "-" + b + "=" + (a - b) + "$입니다."}; }]},
+{id:"b2", u:"b", name:"제곱근", plain:"제곱근", type:"g3u1t1", grade:"중3", base:[], fig:"root",
+ say:"넓이가 $9$인 정사각형의 한 변의 길이가 $\\sqrt{9}=3$입니다.",
+ core:["제곱해서 $a$가 되는 수는 $\\pm\\sqrt{a}$"], note:"단추로 넓이를 바꿔 보세요. 딱 떨어지지 않는 수는 $\\sqrt{\\ }$를 그대로 씁니다.",
+ bad:"$9$의 제곱근은 $3$", good:"$9$의 제곱근은 $3$과 $-3$", why:"$3$도 $-3$도 제곱하면 $9$입니다. 다만 $\\sqrt{9}$는 양수 $3$만 뜻합니다.",
+ ex:function(n){ var k = ri(2, 9); return n ? {q:"$\\sqrt{" + k * k + "}$의 값을 구해 봅시다.", steps:[["$" + k * k + "=$[[" + k + "]]$^2$입니다.", "같은 수를 두 번 곱한 것입니다."], ["$\\sqrt{" + k * k + "}$는 [[양수만|양수와 음수 모두]] 뜻합니다.", "근호만 쓰면 양수입니다."]], end:"$\\sqrt{" + k * k + "}=" + k + "$"}
+  : {q:"$" + k * k + "$의 제곱근을 구해 봅시다.", steps:[["$\\square\\times\\square=" + k * k + "$인 양수는 [[" + k + "]]입니다.", "구구단을 떠올리세요."], ["음수는 [[" + -k + "]]입니다.", "음수끼리 곱하면 양수입니다."]], end:"$" + k * k + "$의 제곱근은 $\\pm" + k + "$입니다."}; },
+ pr:[function(){ var k = ri(2, 10); return {q:"$\\sqrt{" + k * k + "}$의 값은?", a:k, s:"$" + k + "^2=" + k * k + "$이므로 $" + k + "$입니다."}; },
+  function(){ var k = ri(2, 10); return {q:"$" + k * k + "$의 음의 제곱근은?", a:-k, s:"$(-" + k + ")^2=" + k * k + "$입니다."}; },
+  function(){ var k = one([2, 3, 5, 6, 7]); return {q:"제곱해서 $" + k + "$가 되는 수를 모두 구하면?", c:["$\\pm\\sqrt{" + k + "}$", "$\\sqrt{" + k + "}$", "$\\pm" + k + "$", "$" + k * k + "$"], s:"양수 $\\sqrt{" + k + "}$와 음수 $-\\sqrt{" + k + "}$가 있습니다."}; }]},
+{id:"b3", u:"b", name:"함숫값과 점의 좌표", plain:"함숫값과 점의 좌표", type:"g2u5t2", grade:"중2", base:[], fig:"point",
+ say:"$x$ 자리에 수를 넣어 나온 값이 $y$이고, 그 둘을 짝 지은 $(x,\\ y)$가 그래프 위의 점입니다.",
+ core:["그래프가 점 $(2,\\ 5)$를 지나면 $x=2$를 넣었을 때 $y=5$"], note:"단추로 $x$를 바꾸면 점이 그래프를 따라 움직입니다.",
+ bad:"$x=-3$일 때 $x^2=-9$", good:"$x=-3$일 때 $x^2=9$", why:"음수를 넣을 때는 괄호를 씁니다. $(-3)^2=9$입니다.",
+ ex:function(n){ var x = n ? -ri(2, 4) : ri(2, 4), b = nz(-5, 5); return {q:"$y=x^2" + sg(b) + "$의 그래프에서 $x=" + x + "$일 때의 점을 찾아봅시다.", steps:[["$" + par(x) + "^2=$[[" + x * x + "]]입니다.", "음수도 제곱하면 양수입니다."], ["$" + x * x + sg(b) + "=$[[" + (x * x + b) + "]]이므로 $y$의 값을 구했습니다.", "차례로 계산하세요."]], end:"점 $(" + x + ",\\ " + (x * x + b) + ")$를 지납니다."}; },
+ pr:[function(){ var a = ri(2, 4), b = nz(-5, 5), x = ri(1, 4); return {q:"$y=" + a + "x" + sg(b) + "$에서 $x=" + x + "$일 때, $y$의 값은?", a:a * x + b, s:"$" + a + "\\times" + x + sg(b) + "=" + (a * x + b) + "$입니다."}; },
+  function(){ var x = ri(2, 5); return {q:"$y=x^2$에서 $x=-" + x + "$일 때, $y$의 값은?", a:x * x, s:"$(-" + x + ")^2=" + x * x + "$입니다."}; },
+  function(){ var x = ri(1, 3), b = ri(1, 5); return {q:"$y=-x^2+" + b + "$에서 $x=" + x + "$일 때, $y$의 값은?", a:b - x * x, s:"$-" + x * x + "+" + b + "=" + (b - x * x) + "$입니다."}; }]},
+{id:"b4", u:"b", name:"일차방정식 풀기", plain:"일차방정식 풀기", type:"u4t1", grade:"중1", base:[], fig:"scale",
+ say:"양쪽에 똑같이 더하고, 빼고, 나누어도 등식은 그대로입니다.",
+ core:["옮기면 부호가 바뀐다: $x+3=7$이면 $x=7-3$"], note:"수를 반대쪽으로 옮기는 것은 양쪽에서 똑같이 빼는 것과 같습니다.",
+ bad:"$x+3=7$이면 $x=10$", good:"$x+3=7$이면 $x=4$", why:"$+3$을 옮기면 $-3$이 됩니다.",
+ ex:function(n){ var a = ri(2, 5), x = n ? -ri(1, 5) : ri(1, 6), b = nz(-7, 7), c = a * x + b; return {q:"$" + a + "x" + sg(b) + "=" + c + "$" + "를 풀어 봅시다.", steps:[["$" + sg(b) + "$" + "를 옮기면 $" + a + "x=" + c + sg(-b) + "=$[[" + a * x + "]]입니다.", "옮기면 부호가 바뀝니다."], ["양쪽을 $" + a + "$" + "로 나누면 $x=$[[" + x + "]]입니다.", "$" + a * x + "\\div" + a + "$입니다."]], end:"$x=" + x + "$"}; },
+ pr:[function(){ var x = ri(2, 9), b = ri(2, 9); return {q:"$x+" + b + "=" + (x + b) + "$의 해는?", a:x, s:"$x=" + (x + b) + "-" + b + "=" + x + "$입니다."}; },
+  function(){ var a = ri(2, 6), x = ri(2, 7), b = ri(1, 8); return {q:"$" + a + "x-" + b + "=" + (a * x - b) + "$의 해는?", a:x, s:"$" + a + "x=" + a * x + "$이므로 $x=" + x + "$입니다."}; },
+  function(){ var a = ri(2, 5), x = ri(1, 5); return {q:"$" + a + "x+" + a * x + "=0$의 해는?", a:-x, s:"$" + a + "x=-" + a * x + "$이므로 $x=-" + x + "$입니다."}; }]}
+];
+/* ===== 한 장 정리: how 푸는 순서, miss 실수 더 보기, ex [문제, 풀이들, 답], use 쓰임, one 한 줄 ===== */
+var SHEET = {
+m1:{how:["앞의 것과 뒤의 것을 각각 제곱한다.","두 수의 곱의 $2$배를 가운데에 쓴다.","가운데 부호는 괄호 안의 부호를 따른다."], miss:[["$(x-4)^2=x^2-8x-16$","$(x-4)^2=x^2-8x+16$"],["$(3x+1)^2=3x^2+6x+1$","$(3x+1)^2=9x^2+6x+1$"]], ex:["$(2x-5)^2$을 전개하시오.",["앞의 제곱: $(2x)^2=4x^2$","가운데: $-2\\times2x\\times5=-20x$","뒤의 제곱: $5^2=25$"],"$4x^2-20x+25$"], use:"인수분해의 완전제곱식, 이차함수의 꼭짓점 구하기에 그대로 쓰입니다.", one:"제곱, 곱의 $2$배, 제곱."},
+m2:{how:["두 괄호에서 부호만 다른지 확인한다.","부호가 같은 것의 제곱을 먼저 쓴다.","부호가 다른 것의 제곱을 뺀다."], miss:[["$(3x+2)(3x-2)=3x^2-4$","$(3x+2)(3x-2)=9x^2-4$"],["$(-x+3)(x+3)=x^2-9$","$(3-x)(3+x)=9-x^2$"]], ex:["$103\\times97$을 곱셈 공식으로 계산하시오.",["$103=100+3$, $97=100-3$","$(100+3)(100-3)=100^2-3^2$","$10000-9=9991$"],"$9991$"], use:"큰 수의 계산, 분모의 유리화, $a^2-b^2$의 인수분해에 쓰입니다.", one:"합과 차의 곱은 제곱의 차."},
+m3:{how:["$x$끼리 곱해 $x^2$을 쓴다.","두 수를 부호까지 더해 $x$ 앞에 쓴다.","두 수를 부호까지 곱해 끝에 쓴다."], miss:[["$(x-2)(x+5)=x^2+7x-10$","$(x-2)(x+5)=x^2+3x-10$"],["$(x-3)(x-4)=x^2-7x-12$","$(x-3)(x-4)=x^2-7x+12$"]], ex:["$(x-6)(x+2)$를 전개하시오.",["합: $-6+2=-4$","곱: $(-6)\\times2=-12$"],"$x^2-4x-12$"], use:"거꾸로 읽으면 바로 인수분해가 됩니다. 합과 곱을 빨리 찾는 연습이 중요합니다.", one:"가운데는 합, 끝은 곱."},
+f1:{how:["수의 최대공약수를 찾는다.","모든 항에 있는 문자를 찾는다.","묶어 낸 것으로 각 항을 나누어 괄호 안에 쓴다."], miss:[["$3x^2+3x=3x\\times x$","$3x^2+3x=3x(x+1)$"],["$-2x+6=-2(x+3)$","$-2x+6=-2(x-3)$"]], ex:["$6x^2-9x$를 인수분해하시오.",["수의 공통인수: $3$","문자의 공통인수: $x$","$6x^2\\div3x=2x$, $9x\\div3x=3$"],"$3x(2x-3)$"], use:"어떤 인수분해든 맨 먼저 하는 일입니다. 이것을 빠뜨리면 답이 끝까지 나오지 않습니다.", one:"공통인수부터, 남김없이 묶기."},
+f2:{how:["공통인수가 있으면 먼저 묶는다.","끝의 수가 어떤 수의 제곱인지 본다.","가운데 항이 있으면 완전제곱식인지, 없고 빼는 식이면 합과 차의 곱인지 확인한다."], miss:[["$x^2+9=(x+3)^2$","$x^2+6x+9=(x+3)^2$"],["$4x^2-9=(4x+3)(4x-3)$","$4x^2-9=(2x+3)(2x-3)$"]], ex:["$9x^2-12x+4$를 인수분해하시오.",["$9x^2=(3x)^2$, $4=2^2$","가운데 확인: $2\\times3x\\times2=12x$","가운데 부호가 음수"],"$(3x-2)^2$"], use:"이차방정식을 제곱근으로 풀 때와 이차함수의 꼭짓점을 찾을 때 다시 나옵니다.", one:"가운데가 있으면 제곱, 없으면 합과 차."},
+f3:{how:["상수항이 되는 두 수의 짝을 모두 적는다.","합이 $x$의 계수와 같은 짝을 고른다.","두 수를 부호까지 괄호에 넣는다."], miss:[["$x^2+x-6=(x-3)(x+2)$","$x^2+x-6=(x+3)(x-2)$"],["$x^2+5x+6=(x+1)(x+6)$","$x^2+5x+6=(x+2)(x+3)$"]], ex:["$x^2-2x-15$를 인수분해하시오.",["곱이 $-15$인 짝: $1$과 $-15$, $-1$과 $15$, $3$과 $-5$, $-3$과 $5$","합이 $-2$인 짝: $3$과 $-5$"],"$(x+3)(x-5)$"], use:"이차방정식을 푸는 가장 빠른 방법입니다. 고1 내용에서도 계속 쓰입니다.", one:"곱으로 찾고 합으로 고르기."},
+f4:{how:["$x^2$의 계수를 두 수의 곱으로 나눈다.","상수항을 두 수의 곱으로 나눈다.","대각선으로 곱해 더한 값이 가운데와 같은지 본다.","가로로 읽어 괄호에 쓴다."], miss:[["대각선으로 읽어 $(2x+3)(x+1)$로 쓰기","가로로 읽어 $(2x+1)(x+3)$으로 쓰기"],["$3x^2-5x-2=(3x-1)(x+2)$","$3x^2-5x-2=(3x+1)(x-2)$"]], ex:["$2x^2-5x-3$을 인수분해하시오.",["$2=2\\times1$, $-3=1\\times(-3)$","대각선: $2\\times(-3)+1\\times1=-5$","가로로 읽기: $2x+1$과 $x-3$"],"$(2x+1)(x-3)$"], use:"$x^2$의 계수가 $1$이 아닌 이차방정식을 풀 때 씁니다.", one:"대각선의 합이 가운데, 답은 가로로."},
+e1:{how:["모든 항을 왼쪽으로 옮겨 오른쪽을 $0$으로 만든다.","왼쪽을 인수분해한다.","괄호를 각각 $0$으로 놓고 푼다."], miss:[["$x^2=4x$의 해는 $x=4$","$x^2=4x$의 해는 $x=0$ 또는 $x=4$"],["$(x-1)(x-2)=6$에서 $x-1=6$","먼저 $x^2-3x-4=0$으로 정리"]], ex:["$x^2+3x=10$을 푸시오.",["$x^2+3x-10=0$","$(x+5)(x-2)=0$"],"$x=-5$ 또는 $x=2$"], use:"인수분해가 바로 보이면 이 방법이 가장 빠릅니다. 오른쪽이 $0$인지 꼭 확인합니다.", one:"오른쪽을 $0$으로, 괄호마다 $0$."},
+e2:{how:["상수항을 오른쪽으로 옮긴다.","$x$의 계수의 절반을 제곱해 양변에 더한다.","왼쪽을 완전제곱식으로 바꾼다.","제곱근을 구하고 $x$만 남긴다."], miss:[["왼쪽에만 $9$를 더한다","양쪽에 똑같이 $9$를 더한다"],["$(x-2)^2=3$이면 $x=2+\\sqrt{3}$","$(x-2)^2=3$이면 $x=2\\pm\\sqrt{3}$"]], ex:["$x^2-4x-1=0$을 푸시오.",["$x^2-4x=1$","$x^2-4x+4=5$","$(x-2)^2=5$, $x-2=\\pm\\sqrt{5}$"],"$x=2\\pm\\sqrt{5}$"], use:"근의 공식이 바로 이 방법에서 나옵니다. 꼭짓점을 구할 때도 같은 계산을 합니다.", one:"절반의 제곱을 양쪽에 더하기."},
+e3:{how:["$ax^2+bx+c=0$ 모양으로 정리한다.","$a$, $b$, $c$를 부호까지 적는다.","근호 안의 $b^2-4ac$부터 계산한다.","공식에 넣고 약분한다."], miss:[["$b=-5$일 때 $-b=-5$","$b=-5$일 때 $-b=5$"],["$\\dfrac{2\\pm2\\sqrt{3}}{2}=1\\pm2\\sqrt{3}$","$\\dfrac{2\\pm2\\sqrt{3}}{2}=1\\pm\\sqrt{3}$"]], ex:["$3x^2-7x+1=0$을 푸시오.",["$a=3$, $b=-7$, $c=1$","$b^2-4ac=49-12=37$","$-b=7$, $2a=6$"],"$x=\\dfrac{7\\pm\\sqrt{37}}{6}$"], use:"인수분해가 안 보일 때 씁니다. 어떤 이차방정식에도 통하는 방법입니다.", one:"부호까지 읽고, 분모는 $2a$."},
+e4:{how:["식을 정리해 $a$, $b$, $c$를 읽는다.","$b^2-4ac$의 값을 구한다.","양수, $0$, 음수 중 어느 것인지 본다."], miss:[["$x^2-2x+5=0$의 근은 $2$개","$b^2-4ac=-16<0$이므로 근이 없다"],["중근 조건을 $b^2-4ac>0$으로 쓰기","중근 조건은 $b^2-4ac=0$"]], ex:["$x^2-10x+k=0$이 중근을 가질 때, $k$의 값을 구하시오.",["$(-10)^2-4k=0$","$4k=100$"],"$k=25$"], use:"고1의 판별식, 이차함수의 그래프와 $x$축의 만남이 모두 이 내용입니다.", one:"양수 $2$개, $0$이면 $1$개, 음수면 없음."},
+e5:{how:["구하는 것을 $x$로 놓는다.","문장을 식으로 옮긴다.","이차방정식을 푼다.","조건에 맞는 답만 고른다."], miss:[["음수인 길이를 답으로 쓰기","길이는 양수인 것만 고르기"],["$x$만 구하고 끝내기","문제가 묻는 것이 무엇인지 다시 읽기"]], ex:["어떤 자연수를 제곱한 수가 그 수의 $3$배보다 $28$만큼 클 때, 그 수를 구하시오.",["어떤 수를 $x$로 놓기","$x^2=3x+28$, $x^2-3x-28=0$","$(x-7)(x+4)=0$","자연수이므로 $x=7$"],"$7$"], use:"수, 넓이, 쏘아 올린 물체의 높이 문제가 자주 나옵니다.", one:"$x$로 놓고, 식 세우고, 풀고, 확인하기."},
+q1:{how:["$a$의 부호로 볼록한 방향을 정한다.","꼭짓점 $(0,\\ 0)$을 찍는다.","$x=1$, $x=2$일 때의 점을 찍는다.","$y$축의 반대쪽에도 같은 높이로 찍어 잇는다."], miss:[["$y=-2x^2$에서 $x=3$이면 $y=36$","$y=-2\\times9=-18$"],["$y=x^2$과 $y=-x^2$은 폭이 다르다","두 그래프는 폭이 같고 방향만 반대이다"]], ex:["$y=ax^2$의 그래프가 점 $(2,\\ 12)$를 지날 때, $a$의 값을 구하시오.",["$x=2$, $y=12$를 넣기","$12=a\\times2^2=4a$"],"$a=3$"], use:"모든 이차함수의 그래프는 이 그래프를 옮겨서 그립니다.", one:"부호는 방향, 크기는 폭."},
+q2:{how:["괄호 안이 $0$이 되는 $x$의 값을 찾는다.","뒤의 수를 $y$좌표로 읽는다.","꼭짓점을 찍고 $a$의 부호대로 그린다."], miss:[["$y=(x-3)^2$은 왼쪽으로 $3$만큼 옮긴 것","오른쪽으로 $3$만큼 옮긴 것"],["축의 방정식을 $y=3$으로 쓰기","축은 세로선이므로 $x=3$"]], ex:["$y=-2(x+1)^2+4$의 그래프의 꼭짓점과 축의 방정식을 구하시오.",["$x+1=0$에서 $x=-1$","그때 $y=4$"],"꼭짓점 $(-1,\\ 4)$, 축 $x=-1$"], use:"평행이동, 최댓값과 최솟값, 식 구하기 문제의 출발점입니다.", one:"괄호 안은 부호 반대, 밖은 그대로."},
+q3:{how:["$x^2$의 계수로 $x$가 있는 항만 묶는다.","$x$의 계수의 절반을 제곱해 더하고 뺀다.","완전제곱식으로 바꾼다.","남은 수를 계산해 꼭짓점을 읽는다."], miss:[["$2(x^2-2x+1-1)=2(x-1)^2-1$","$2(x^2-2x+1-1)=2(x-1)^2-2$"],["$y=x^2+4x$의 꼭짓점은 $(2,\\ -4)$","꼭짓점은 $(-2,\\ -4)$"]], ex:["$y=2x^2-4x+5$의 꼭짓점을 구하시오.",["$y=2(x^2-2x)+5$","$y=2(x^2-2x+1-1)+5$","$y=2(x-1)^2-2+5=2(x-1)^2+3$"],"$(1,\\ 3)$"], use:"그래프를 그리거나 최댓값과 최솟값을 구하려면 먼저 이 모양으로 바꿉니다.", one:"절반의 제곱을 더하고 바로 빼기."},
+q4:{how:["꼭짓점 모양으로 바꾼다.","$a$의 부호로 최댓값인지 최솟값인지 정한다.","꼭짓점의 $y$좌표를 답으로 쓴다."], miss:[["$y=-(x-1)^2+3$의 최솟값은 $3$","$a<0$이므로 최댓값이 $3$"],["$y=x^2-4x+7$의 최솟값은 $7$","$y=(x-2)^2+3$이므로 최솟값은 $3$"]], ex:["$y=-x^2+6x-4$의 최댓값을 구하시오.",["$y=-(x^2-6x+9-9)-4$","$y=-(x-3)^2+9-4=-(x-3)^2+5$"],"$x=3$에서 최댓값 $5$"], use:"가장 넓은 넓이, 가장 높은 높이를 구하는 문제에 쓰입니다. 고1에서는 $x$의 범위가 함께 나옵니다.", one:"꼭짓점의 $y$좌표가 답."},
+b1:{how:["괄호 앞의 수를 모든 항에 곱한다.","음수를 곱하면 부호를 바꾼다.","문자가 같은 것끼리 더한다."], miss:[["$-2(x-3)=-2x-6$","$-2(x-3)=-2x+6$"],["$3x+2=5x$","$3x+2$는 더 간단히 할 수 없다"]], ex:["$3(2x-1)-2(x-4)$를 간단히 하시오.",["$6x-3-2x+8$","$6x-2x=4x$, $-3+8=5$"],"$4x+5$"], use:"곱셈 공식과 방정식 계산의 바탕입니다.", one:"빠짐없이 곱하고, 같은 것끼리 더하기."},
+b2:{how:["같은 수를 두 번 곱한 수인지 본다.","제곱근은 양수와 음수 두 개를 쓴다.","$\\sqrt{\\ }$만 있으면 양수만 쓴다."], miss:[["$\\sqrt{16}=\\pm4$","$\\sqrt{16}=4$"],["$\\sqrt{(-5)^2}=-5$","$\\sqrt{(-5)^2}=\\sqrt{25}=5$"]], ex:["$49$의 제곱근과 $\\sqrt{49}$의 값을 각각 구하시오.",["$7^2=49$, $(-7)^2=49$","근호만 쓰면 양수"],"제곱근은 $\\pm7$, $\\sqrt{49}=7$"], use:"이차방정식의 해와 근의 공식에 꼭 필요합니다.", one:"제곱근은 두 개, 근호는 양수 하나."},
+b3:{how:["식의 $x$ 자리에 괄호를 만들고 수를 넣는다.","제곱, 곱셈, 덧셈 순서로 계산한다.","$(x,\\ y)$로 짝 지어 점을 찍는다."], miss:[["$y=2x^2$에서 $x=3$이면 $y=36$","$y=2\\times9=18$"],["점 $(2,\\ 5)$에서 $y=2$","$x=2$, $y=5$"]], ex:["$y=x^2-3x+1$에서 $x=-2$일 때, $y$의 값을 구하시오.",["$(-2)^2-3\\times(-2)+1$","$4+6+1$"],"$11$"], use:"그래프를 그리거나 식의 빈 수를 구할 때 늘 쓰입니다.", one:"괄호를 쓰고, 제곱부터."},
+b4:{how:["$x$가 있는 항은 왼쪽, 수는 오른쪽으로 옮긴다.","옮긴 항은 부호를 바꾼다.","$x$ 앞의 수로 양쪽을 나눈다."], miss:[["$3x=-12$이면 $x=4$","$3x=-12$이면 $x=-4$"],["$2x=5x+9$에서 $7x=9$","$2x-5x=9$에서 $-3x=9$"]], ex:["$5x-3=2x+9$를 푸시오.",["$5x-2x=9+3$","$3x=12$"],"$x=4$"], use:"인수분해로 이차방정식을 풀 때 마지막 단계가 일차방정식입니다.", one:"옮기면 부호 바꾸기, 끝에 나누기."}
+};
+/* ===== 유형과 개념 연결, 영상 ===== */
+var TYPE_LESSONS = {g3u3t1:["m1","m2","m3"], g3u3t3:["m1","m2","m3"], g3u3t2:["f1","f2","f3","f4"], g3u4t1:["e1","e2","e3"], g3u4t2:["e4"], g3u4t3:["e5"],
+  g3u5t1:["q3","q2"], g3u5t2:["q1","q2","q3"], g3u5t3:["q4"], g3u1t1:["b2"], g2u5t2:["b3"], u3t2:["b1"], u3t3:["b1"], u4t1:["b4"],
+  g4u1t1:["b1","m3"], g4u1t2:["m1","m2"], g4u2t3:["f1","f2","f3","f4"], g4u4t1:["e3","e4"], g4u5t1:["e4","q1"], g4u5t3:["q3","q4"]};
+var KA = "https://ko.khanacademy.org/math/algebra/x2f8bb11595b61c86:", KM = KA + "quadratics-multiplying-factoring/x2f8bb11595b61c86:", KQ = KA + "quadratic-functions-equations/x2f8bb11595b61c86:";
+var VIDEO = {m1:KM + "special-product-binomials/v/pattern-for-squaring-simple-binomials", m2:KM + "special-product-binomials/v/difference-of-squares-pattern-for-simple-binomials",
+  m3:KM + "multiply-binomial/v/multiplying-simple-binomials", f1:KM + "intro-factoring/v/factoring-linear-binomials", f2:KM + "factor-perfect-squares/v/perfect-square-factorization-intro",
+  f3:KM + "factor-quadratics-intro/v/factoring-simple-quadratic-expression", e1:KQ + "quadratics-solve-factoring/v/example-1-solving-a-quadratic-equation-by-factoring",
+  e2:KQ + "untitled-1082/v/simple-quadratic-equation", e3:KQ + "quadratic-formula-a1/v/using-the-quadratic-formula", e4:KQ + "quadratic-formula-a1/v/quadratic-formula-3",
+  e5:KQ + "quadratics-solve-factoring/v/example-4-solving-a-quadratic-equation-by-factoring", q1:KQ + "intro-parabolas/v/parabolas-intro", q2:KQ + "vertex-form/v/vertex-form-intro",
+  q3:KQ + "standard-form-quadratic/v/ex3-completing-the-square", q4:KQ + "quadratic-forms-features/v/quadratic-functions-2"};
+var byId = {}; LESSONS.forEach(function(l){ byId[l.id] = l; });
+var app = document.getElementById("app"), view = null;
+
+/* ===== 기록: 이 기기에만 남는다 ===== */
+function session(){ try{ return JSON.parse(sessionStorage.getItem("lmsStudentSession")); }catch(e){ return null; } }
+function storeKey(){ var s = session(); return "mathlms_learn_" + (s && s.code ? s.code + "-" + s.number : "guest"); }
+function doneMap(){ try{ return JSON.parse(localStorage.getItem(storeKey())) || {}; }catch(e){ return {}; } }
+function markDone(id){ try{ var d = doneMap(); d[id] = 1; localStorage.setItem(storeKey(), JSON.stringify(d)); }catch(e){} }
+
+/* ===== 글과 수식 ===== */
+function esc(s){ return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function tex(s){ try{ return katex.renderToString(s, {throwOnError:false}); }catch(e){ return esc(s); } }
+/* 수식 바로 뒤의 조사를 읽는 소리에 맞춘다 */
+var JOSA = {"을":["을","를"],"를":["을","를"],"이":["이","가"],"가":["이","가"],"은":["은","는"],"는":["은","는"],"과":["과","와"],"와":["과","와"],"으로":["으로","로"],"로":["으로","로"]};
+function tail(t){   /* 0 받침 없음, 1 받침, 2 ㄹ받침 */
+  t = t.replace(/\\square/g, "x").replace(/[\s}]+$/, "");
+  if(/\^\{?2$/.test(t) || /\^2\)?$/.test(t)) return 1;
+  var c = t.replace(/[)\s}]+$/, "").slice(-1);
+  return "0136".indexOf(c) >= 0 ? 1 : "178".indexOf(c) >= 0 ? 2 : /[lmnr]/.test(c) ? 1 : 0;
+}
+function josa(s){ return s.replace(/\$([^$]+)\$(으로|로|을|를|이|가|은|는|과|와)(?=[\s,.]|$)/g, function(m, t, j){
+  var k = "17" .indexOf(t.replace(/[)\s}]+$/, "").slice(-1)) >= 0 || /8[)\s}]*$/.test(t) ? 2 : tail(t), p = JOSA[j];
+  return "$" + t + "$" + (p[0] === "으로" ? (k === 1 ? "으로" : "로") : p[k ? 0 : 1]); }); }
+function rich(s){ return josa(s).split("$").map(function(x, i){ return i % 2 ? '<span class="m">' + tex(x) + '</span>' : esc(x); }).join(""); }
+
+/* ===== 그림 ===== */
+var C = {a:"#cfe9e4", b:"#ffe3a8", c:"#ffc9b8", ink:"#191f28", line:"#4e5968", grid:"#e5e8eb", curve:"#0b7a75", mark:"#d6492a"};
+function sv(w, h, body, label){ return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + label + '">' + body + '</svg>'; }
+function box(x, y, w, h, f, extra){ return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + f + '" stroke="' + C.line + '" stroke-width="1.5" ' + (extra || "") + '/>'; }
+function tx(x, y, s, sz, col){ return '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" font-size="' + (sz || 17) + '" font-weight="600" fill="' + (col || C.ink) + '">' + s + '</text>'; }
+function X(x){ return 150 + x * 23; } function Y(y){ return 150 - y * 23; }
+function graph(fns, extra, label){
+  var s = "", i;
+  for(i = -6; i <= 6; i++) s += '<path d="M' + X(i) + ' 12V288M12 ' + Y(i) + 'H288" stroke="' + C.grid + '"/>';
+  s += '<path d="M12 150H288M150 12V288" stroke="' + C.line + '" stroke-width="1.5"/>' + tx(282, 138, "x", 15) + tx(162, 18, "y", 15) + tx(141, 161, "O", 13);
+  [-4, -2, 2, 4].forEach(function(n){ s += tx(X(n), 163, n < 0 ? "−" + -n : n, 12, C.line) + tx(138, Y(n), n < 0 ? "−" + -n : n, 12, C.line); });
+  fns.forEach(function(f){ var d = "", on = false; for(var x = -6; x <= 6.001; x += 0.05){ var y = f[0](x); if(Math.abs(y) <= 6){ d += (on ? "L" : "M") + X(x).toFixed(1) + " " + Y(y).toFixed(1); on = true; } else on = false; }
+    s += '<path d="' + d + '" fill="none" stroke="' + (f[1] ? "#8b95a1" : C.curve) + '" stroke-width="' + (f[1] ? 2 : 3.5) + '"' + (f[1] ? ' stroke-dasharray="6 5"' : '') + ' stroke-linecap="round"/>'; });
+  return sv(300, 300, s + (extra || ""), label);
+}
+function dot(x, y){ return '<circle cx="' + X(x) + '" cy="' + Y(y) + '" r="6.5" fill="' + C.mark + '" stroke="#fff" stroke-width="2"/>'; }
+function mn(n){ return n < 0 ? "−" + -n : "" + n; }
+/* ctl: [이름, 화면 이름, 값 목록] 또는 [이름, [단추 글자들]] */
+function range(a, b, skip0){ var r = []; for(var i = a; i <= b; i++) if(!(skip0 && !i)) r.push(i); return r; }
+var FIG = {
+square:{s:{b:3}, ctl:[["b","b",range(1, 6)]], draw:function(s){ var a = 150, b = s.b * 16, t = s.b;
+  return [sv(300, 282, tx(30 + a / 2, 12, "x") + tx(30 + a + b / 2, 12, t) + tx(14, 26 + a / 2, "x") + tx(14, 26 + a + b / 2, t) + box(30, 26, a, a, C.a) + box(30 + a, 26, b, a, C.b) + box(30, 26 + a, a, b, C.b) + box(30 + a, 26 + a, b, b, C.c)
+    + tx(30 + a / 2, 26 + a / 2, "x²", 22) + tx(30 + a + b / 2, 26 + a / 2, t === 1 ? "x" : t + "x", t === 1 ? 13 : 16) + tx(30 + a / 2, 26 + a + b / 2, t === 1 ? "x" : t + "x", t === 1 ? 13 : 16) + tx(30 + a + b / 2, 26 + a + b / 2, t * t, t === 1 ? 12 : 16), "한 변이 x+" + t + "인 정사각형을 네 조각으로 나눈 그림"),
+    "$(x+" + t + ")^2=x^2+" + (t === 1 ? "" : t) + "x+" + (t === 1 ? "" : t) + "x+" + t * t + "=" + P(1, 2 * t, t * t) + "$"]; }},
+cut:{s:{t:0}, ctl:[["t",["자른 모양","옮겨 보기"]]], draw:function(s){ var a = 170, b = 60, x = 20, y = 30;
+  var main = box(x, y + b, a, a - b, C.a), lab = s.t ? tx(x + (a + b) / 2, y + b - 14, "a+b") + tx(x + a + b + 26, y + b + (a - b) / 2, "a−b")
+    : tx(x + a / 2, y + a + 16, "a") + tx(x + a + 14, y + b + (a - b) / 2, "a−b", 15) + tx(x + a - b / 2, y + b / 2, "b²", 17) + tx(x + (a - b) / 2, y - 14, "a−b", 15) + '<rect x="' + (x + a - b) + '" y="' + y + '" width="' + b + '" height="' + b + '" fill="none" stroke="' + C.line + '" stroke-dasharray="5 4"/>';
+  var piece = s.t ? box(x + a, y + b, b, a - b, C.b, 'class="moved"') : box(x, y, a - b, b, C.b);
+  return [sv(300, 222, main + piece + lab, s.t ? "가로 a+b, 세로 a-b인 직사각형" : "한 변이 a인 정사각형에서 한 변이 b인 정사각형을 잘라 낸 모양"), s.t ? "넓이는 가로와 세로의 곱 $(a+b)(a-b)$" : "넓이는 큰 것에서 작은 것을 뺀 $a^2-b^2$"]; }},
+rect:{s:{a:2, b:3}, ctl:[["a","a",range(1, 6)],["b","b",range(1, 6)]], draw:function(s){ var k = 140, a = s.a * 15, b = s.b * 15, c = function(n){ return n === 1 ? "x" : n + "x"; };
+  return [sv(300, 262, tx(30 + k / 2, 12, "x") + tx(30 + k + a / 2, 12, s.a) + tx(14, 26 + k / 2, "x") + tx(14, 26 + k + b / 2, s.b) + box(30, 26, k, k, C.a) + box(30 + k, 26, a, k, C.b) + box(30, 26 + k, k, b, C.b) + box(30 + k, 26 + k, a, b, C.c)
+    + tx(30 + k / 2, 26 + k / 2, "x²", 22) + tx(30 + k + a / 2, 26 + k / 2, c(s.a), s.a === 1 ? 13 : 16) + tx(30 + k / 2, 26 + k + b / 2, c(s.b), s.b === 1 ? 13 : 16) + tx(30 + k + a / 2, 26 + k + b / 2, s.a * s.b, Math.min(s.a, s.b) === 1 ? 12 : 16), "가로 x+" + s.a + ", 세로 x+" + s.b + "인 직사각형"),
+    "$(x+" + s.a + ")(x+" + s.b + ")=" + P(1, s.a + s.b, s.a * s.b) + "$ (합 $" + (s.a + s.b) + "$, 곱 $" + s.a * s.b + "$)"]; }},
+back:{s:{m:2, b:3}, ctl:[["m","m",range(2, 5)],["b","b",range(1, 5)]], draw:function(s){ var w = 150, b = s.b * 18, h = 40 + s.m * 14;
+  return [sv(300, 150, tx(44 + w / 2, 12, "x") + tx(44 + w + b / 2, 12, s.b) + tx(20, 26 + h / 2, s.m + "x") + box(44, 26, w, h, C.a) + box(44 + w, 26, b, h, C.b) + tx(44 + w / 2, 26 + h / 2, s.m + "x²", 20) + tx(44 + w + b / 2, 26 + h / 2, s.m * s.b + "x", s.b === 1 ? 11 : 15), "세로가 " + s.m + "x이고 가로가 x+" + s.b + "인 직사각형"),
+    "두 조각 $" + s.m + "x^2+" + s.m * s.b + "x$는 세로 $" + s.m + "x$가 같으므로 $" + s.m + "x(x+" + s.b + ")$로 묶입니다."]; }},
+missing:{s:{h:3}, ctl:[["h","x의 계수",range(1, 6), function(v){ return 2 * v; }]], draw:function(s){ var a = 150, b = s.h * 16, t = s.h, c = t === 1 ? "x" : t + "x";
+  return [sv(300, 282, tx(30 + a / 2, 12, "x") + tx(30 + a + b / 2, 12, t) + tx(14, 26 + a / 2, "x") + tx(14, 26 + a + b / 2, t) + box(30, 26, a, a, C.a) + box(30 + a, 26, b, a, C.b) + box(30, 26 + a, a, b, C.b)
+    + '<rect x="' + (30 + a) + '" y="' + (26 + a) + '" width="' + b + '" height="' + b + '" fill="#fff" stroke="' + C.mark + '" stroke-width="2.5" stroke-dasharray="5 4"/>' + tx(30 + a / 2, 26 + a / 2, "x²", 22) + tx(30 + a + b / 2, 26 + a / 2, c, t === 1 ? 13 : 16) + tx(30 + a / 2, 26 + a + b / 2, c, t === 1 ? 13 : 16) + tx(30 + a + b / 2, 26 + a + b / 2, t * t, t === 1 ? 12 : 16, C.mark), "x²과 직사각형 두 개를 붙이고 한 귀퉁이가 빈 정사각형"),
+    "$x^2+" + 2 * t + "x$에 $" + t * t + "$을 채우면 $(x+" + t + ")^2$"]; }},
+pairs:{s:{k:-1}, ctl:[["k",["1과 12","2와 6","3과 4","−3과 −4"]]], draw:function(s){ var p = [[1, 12],[2, 6],[3, 4],[-3, -4]][s.k];
+  return ['<div class="eqbox">' + rich("$x^2+7x+12$") + '<p>곱이 12이고 합이 7인 두 수를 찾습니다.</p>' + (p ? '<p class="res ' + (s.k === 2 ? "ok" : "no") + '">' + rich("곱 $" + 12 + "$, 합 $" + (p[0] + p[1]) + "$") + (s.k === 2 ? " 둘 다 맞아요" : " 합이 달라요") + '</p>' : '<p class="res">아래에서 한 짝을 골라 보세요</p>') + '</div>', s.k === 2 ? "$x^2+7x+12=(x+3)(x+4)$" : ""]; }},
+cross:{s:{k:0}, ctl:[["k",["위 3, 아래 1","위 1, 아래 3"]]], draw:function(s){ var u = s.k ? 1 : 3, d = s.k ? 3 : 1, m = 2 * d + u;
+  return [sv(320, 150, tx(50, 40, "2x", 22) + tx(50, 105, "x", 22) + tx(150, 40, u, 22) + tx(150, 105, d, 22) + '<path d="M72 50L132 95M72 95L132 50" stroke="' + C.mark + '" stroke-width="2"/><path d="M178 20V125" stroke="' + C.grid + '" stroke-width="2"/>' + tx(240, 40, u === 1 ? "x" : u + "x", 20) + tx(240, 105, 2 * d + "x", 20) + tx(212, 105, "+", 18) + tx(282, 72, "= " + m + "x", 18, m === 7 ? "#0b7a75" : C.mark), "대각선으로 곱해 더하는 그림"),
+    m === 7 ? "가운데 $7x$와 같습니다. $2x^2+7x+3=(2x+1)(x+3)$" : "가운데가 $7x$여야 하는데 $" + m + "x$입니다. 자리를 바꿔 보세요."]; }},
+zero:{s:{x:0}, ctl:[["x","x",range(-5, 5)]], draw:function(s){ var a = s.x - 2, b = s.x + 3, z = a * b === 0;
+  return ['<div class="eqbox">' + rich("$(x-2)(x+3)=0$") + '<p class="big">' + rich("$" + (a < 0 ? "(" + a + ")" : a) + "\\times" + par(b) + "=" + a * b + "$") + '</p><p class="res ' + (z ? "ok" : "") + '">' + (z ? rich("곱이 $0$입니다. $x=" + s.x + "$은 해입니다.") : rich("$x=" + s.x + "$일 때는 $0$이 아닙니다.")) + '</p></div>', ""]; }},
+abc:{s:{a:1, b:-3, c:1}, ctl:[["a","a",range(1, 3)],["b","b",range(-6, 6)],["c","c",range(-5, 5)]], draw:function(s){ var D = s.b * s.b - 4 * s.a * s.c;
+  return ['<div class="eqbox">' + rich("$" + P(s.a, s.b, s.c) + "=0$") + '<p>' + rich("$b^2-4ac=" + par(s.b) + "^2-4\\times" + s.a + "\\times" + par(s.c) + "=" + D + "$") + '</p><p class="big">' + (D < 0 ? "근호 안이 음수라서 근이 없습니다." : rich("$x=\\dfrac{" + -s.b + "\\pm\\sqrt{" + D + "}}{" + 2 * s.a + "}$")) + '</p></div>', ""]; }},
+count:{s:{k:-4}, ctl:[["k","k",range(-5, 3)]], draw:function(s){ var k = s.k, r = Math.sqrt(-k), n = k < 0 ? 2 : k === 0 ? 1 : 0;
+  return [graph([[function(x){ return x * x + k; }]], n === 2 ? dot(r, 0) + dot(-r, 0) : n ? dot(0, 0) : "", "포물선과 x축이 만나는 점의 개수 " + n), "$" + P(1, 0, k) + "=0$에서 $b^2-4ac=" + -4 * k + "$, 근은 " + (n ? "$" + n + "$개" : "없음")]; }},
+field:{s:{x:2}, ctl:[["x","세로 x",range(1, 8)]], draw:function(s){ var x = s.x, A = x * (x + 3), k = 17;
+  return [sv(300, 190, box(56, 28, (x + 3) * k, x * k, A === 40 ? C.a : C.b) + tx(56 + (x + 3) * k / 2, 14, "가로 " + (x + 3)) + tx(28, 28 + x * k / 2, "세로 " + x, 15) + tx(56 + (x + 3) * k / 2, 28 + x * k / 2, A, 17), "가로가 세로보다 3 더 긴 직사각형"),
+    "가로가 세로보다 $3$ 길고 넓이가 $40$인 직사각형: $x(x+3)=40$. " + (A === 40 ? "세로가 $5$일 때 맞습니다." : "지금은 $" + A + "$입니다.")]; }},
+pa:{s:{a:1}, ctl:[["a","a",[-3, -2, -1, -0.5, 0.5, 1, 2, 3]]], draw:function(s){ var a = s.a, t = Math.abs(a) === 0.5 ? (a < 0 ? "-" : "") + "\\dfrac{1}{2}x^2" : tm(a, "x^2", true);
+  return [graph([[function(x){ return x * x; }, 1],[function(x){ return a * x * x; }]], dot(0, 0), "y=ax²의 그래프"), "$y=" + t + "$: " + (a > 0 ? "아래로 볼록" : "위로 볼록") + (a === 1 ? "" : Math.abs(a) > 1 ? ", 점선 $y=x^2$보다 좁음" : Math.abs(a) < 1 ? ", 점선 $y=x^2$보다 넓음" : ", 점선 $y=x^2$과 폭이 같음")]; }},
+pv:{s:{p:2, q:1}, ctl:[["p","p",range(-4, 4)],["q","q",range(-4, 4)]], draw:function(s){ return [graph([[function(x){ return x * x; }, 1],[function(x){ return (x - s.p) * (x - s.p) + s.q; }]], '<path d="M' + X(s.p) + ' 12V288" stroke="' + C.mark + '" stroke-dasharray="4 5"/>' + dot(s.p, s.q), "꼭짓점이 (" + s.p + ", " + s.q + ")인 포물선"),
+  "$y=" + (s.p ? V(1, s.p, s.q) : P(1, 0, s.q)) + "$, 꼭짓점 $(" + s.p + ",\\ " + s.q + ")$"]; }},
+vertex:{s:{p:3, q:2}, ctl:[["p","p",range(-4, 4)],["q","q",range(-4, 4)]], draw:function(s){ var p = s.p, q = s.q; return [graph([[function(x){ return (x - p) * (x - p) + q; }]], dot(p, q), "꼭짓점이 (" + p + ", " + q + ")인 포물선"),
+  p ? "$y=" + P(1, -2 * p, p * p + q) + "$와 $y=" + V(1, p, q) + "$는 같은 식입니다. 꼭짓점 $(" + p + ",\\ " + q + ")$" : "$y=" + P(1, 0, q) + "$은 이미 꼭짓점 모양입니다. 꼭짓점 $(0,\\ " + q + ")$"]; }},
+pm:{s:{a:0, q:-2}, ctl:[["a",["아래로 볼록","위로 볼록"]],["q","q",range(-4, 4)]], draw:function(s){ var a = s.a ? -1 : 1, q = s.q; return [graph([[function(x){ return a * (x - 1) * (x - 1) + q; }]], '<path d="M12 ' + Y(q) + 'H288" stroke="' + C.mark + '" stroke-dasharray="4 5" stroke-width="2"/>' + dot(1, q), "꼭짓점에서 가장 " + (s.a ? "높은" : "낮은") + " 포물선"),
+  "$y=" + V(a, 1, q) + "$의 " + (s.a ? "최댓값" : "최솟값") + "은 $" + q + "$"]; }},
+dist:{s:{k:3, b:2}, ctl:[["k","k",range(2, 5)],["b","b",range(1, 5)]], draw:function(s){ var w = 140, b = s.b * 20, h = s.k * 22; return [sv(300, 150, tx(40 + w / 2, 12, "x") + tx(40 + w + b / 2, 12, s.b) + tx(18, 26 + h / 2, s.k) + box(40, 26, w, h, C.a) + box(40 + w, 26, b, h, C.b) + tx(40 + w / 2, 26 + h / 2, s.k + "x", 19) + tx(40 + w + b / 2, 26 + h / 2, s.k * s.b, s.b === 1 ? 14 : 17), "세로 " + s.k + ", 가로 x+" + s.b + "인 직사각형"),
+  "$" + s.k + "(x+" + s.b + ")=" + s.k + "x+" + s.k * s.b + "$"]; }},
+root:{s:{n:9}, ctl:[["n","넓이",range(1, 25)]], draw:function(s){ var r = Math.sqrt(s.n), w = r * 34, int = r % 1 === 0; var g = ""; if(int) for(var i = 1; i < r; i++) g += '<path d="M' + (50 + i * 34) + ' 30v' + w + 'M50 ' + (30 + i * 34) + 'h' + w + '" stroke="' + C.line + '" stroke-width=".8"/>';
+  return [sv(300, 210, box(50, 30, w, w, C.a) + g + tx(50 + w / 2, 15, "√" + s.n + (int ? " = " + r : "")), "넓이가 " + s.n + "인 정사각형"), "$" + s.n + "$의 제곱근은 $\\pm" + (int ? r : "\\sqrt{" + s.n + "}") + "$"]; }},
+point:{s:{x:2}, ctl:[["x","x",range(-2, 2)]], draw:function(s){ var x = s.x, y = x * x + 1; return [graph([[function(t){ return t * t + 1; }]], '<path d="M' + X(x) + ' ' + Y(0) + 'V' + Y(y) + 'H' + X(0) + '" fill="none" stroke="' + C.mark + '" stroke-dasharray="4 4" stroke-width="2"/>' + dot(x, y), "y=x²+1 위의 점 (" + x + ", " + y + ")"),
+  "$y=x^2+1$에 $x=" + x + "$을 넣으면 $y=" + y + "$, 점 $(" + x + ",\\ " + y + ")$"]; }},
+scale:{s:{t:0}, ctl:[["t",["처음","양쪽에서 3 빼기"]]], draw:function(s){ var q = function(x, n, f){ var o = ""; for(var i = 0; i < n; i++) o += box(x + (i % 4) * 22, 74 - Math.floor(i / 4) * 22, 20, 20, f, 'rx="3"'); return o; };
+  return [sv(320, 170, box(30, 54, 40, 40, C.a, 'rx="6"') + tx(50, 74, "x", 20) + (s.t ? "" : q(76, 3, C.b)) + q(200, s.t ? 4 : 7, C.b) + '<path d="M20 97H150M190 97H300M85 97V112M245 97V112M85 112H245M165 112V150M130 150H200" stroke="' + C.line + '" stroke-width="3" fill="none"/>', "평형을 이룬 저울"), s.t ? "$x=4$" : "$x+3=7$"]; }}
+};
+function figHTML(){
+  var f = FIG[view.l.fig], r = f.draw(view.fs);
+  return '<div class="fig">' + r[0] + '</div>' + (r[1] ? '<p class="cap" aria-live="polite">' + rich(r[1]) + '</p>' : '') + '<div class="ctls">' + f.ctl.map(function(c){
+    if(c.length === 2) return '<div class="seg">' + c[1].map(function(t, i){ return '<button type="button" data-set="' + c[0] + ":" + i + '" aria-pressed="' + (view.fs[c[0]] === i) + '">' + t + '</button>'; }).join("") + '</div>';
+    var i = c[2].indexOf(view.fs[c[0]]), v = c[3] ? c[3](view.fs[c[0]]) : view.fs[c[0]];
+    return '<div class="step"><span>' + c[1] + '</span><button type="button" data-step="' + c[0] + ':-1" aria-label="' + c[1] + ' 줄이기"' + (i ? "" : " disabled") + '>−</button><b>' + (Math.abs(v) === 0.5 ? (v < 0 ? "−" : "") + "½" : mn(v)) + '</b><button type="button" data-step="' + c[0] + ':1" aria-label="' + c[1] + ' 늘리기"' + (i < c[2].length - 1 ? "" : " disabled") + '>+</button></div>'; }).join("") + '</div>';
+}
+
+/* ===== 목록 ===== */
+function lessonRow(l, done){ return '<button type="button" class="row" data-open="' + l.id + '"><span class="nm">' + rich(l.name) + (l.grade ? ' <small>' + l.grade + '</small>' : '') + '</span><span class="st' + (done[l.id] ? " ok" : "") + '">' + (done[l.id] ? "배웠어요" : "시작") + '</span></button>'; }
+function home(type){
+  var done = doneMap(), pick = (TYPE_LESSONS[type] || []).map(function(i){ return byId[i]; });
+  view = {home:true, type:type};
+  app.innerHTML = '<header><a class="back" href="index.html">' + (session() ? "내 화면으로" : "처음 화면으로") + '</a></header><main><h1>개념 배우기</h1><p class="lead">그림으로 보고, 빈칸을 채우며 따라 풀고, 쉬운 문제 세 개로 확인해요. 하나에 5~10분이면 충분해요.</p>'
+    + (pick.length ? '<section class="pick"><h2>지금 막힌 유형에 필요한 개념</h2>' + pick.map(function(l){ return lessonRow(l, done); }).join("") + '</section>' : '')
+    + UNITS.map(function(u){ var ls = LESSONS.filter(function(l){ return l.u === u.id; }), n = ls.filter(function(l){ return done[l.id]; }).length;
+      return '<section><div class="uh"><h2>' + u.name + '</h2><span>' + u.sub + '</span><em>' + n + ' / ' + ls.length + '</em></div>' + ls.map(function(l){ return lessonRow(l, done); }).join("") + '<button type="button" class="sub" data-sheets="' + u.id + '">한 장 정리 모아 보기 (' + ls.length + '장)</button></section>'; }).join("") + '</main>';
+  window.scrollTo(0, 0);
+}
+
+/* ===== 한 장 정리 (A4 인쇄) ===== */
+function sheetHTML(l){
+  var h = SHEET[l.id], f = FIG[l.fig], s = Object.assign({}, f.s), r, n = LESSONS.indexOf(l) + 1;
+  if(l.fig === "pairs") s.k = 2; if(l.fig === "cross") s.k = 1; if(l.fig === "zero") s.x = 2; if(l.fig === "field") s.x = 5; if(l.fig === "pa") s.a = 2;
+  r = f.draw(s);
+  var u = UNITS.filter(function(x){ return x.id === l.u; })[0];
+  return '<article class="sheet"><div class="sh"><b>' + n + '</b><h1>' + rich(l.name) + '</h1><span>' + (l.grade ? l.grade + " 기초" : "중3 " + u.name) + '</span></div><p class="one">' + rich(h.one) + '</p><div class="cols"><div>'
+    + '<section><h2>무엇일까요</h2><p>' + rich(l.say) + '</p></section><section class="key"><h2>기억할 공식</h2>' + l.core.map(function(c){ return '<p>' + rich(c) + '</p>'; }).join("") + '</section>'
+    + '<section><h2>푸는 순서</h2><ol>' + h.how.map(function(x){ return '<li>' + rich(x) + '</li>'; }).join("") + '</ol></section></div><div>'
+    + '<section class="pic">' + r[0] + (r[1] ? '<p>' + rich(r[1]) + '</p>' : '') + '</section>'
+    + '<section class="exm"><h2>예제</h2><p class="ask">' + rich(h.ex[0]) + '</p><ul>' + h.ex[1].map(function(x){ return '<li>' + rich(x) + '</li>'; }).join("") + '</ul><p class="ans">답 ' + rich(h.ex[2]) + '</p></section></div></div>'
+    + '<section class="wrong"><h2>자주 하는 실수</h2><table><thead><tr><th>이렇게 쓰면 틀려요</th><th>이렇게 써야 맞아요</th></tr></thead><tbody>' + [[l.bad, l.good]].concat(h.miss).map(function(x){ return '<tr><td>' + rich(x[0]) + '</td><td>' + rich(x[1]) + '</td></tr>'; }).join("") + '</tbody></table></section>'
+    + '<section class="use"><h2>어디에 쓰일까요</h2><p>' + rich(h.use) + '</p></section></article>';
+}
+function sheets(ids, back){
+  view = {sheet:true, back:back, type:view && view.type};
+  app.innerHTML = '<header class="noprint"><button type="button" class="back" data-unsheet>뒤로</button><button type="button" class="print" data-print>인쇄하기' + (ids.length > 1 ? " (" + ids.length + "장)" : "") + '</button></header>' + ids.map(function(i){ return sheetHTML(byId[i]); }).join("");
+  window.scrollTo(0, 0);
+}
+
+/* ===== 한 개념: 0 개념, 1·2 예제, 3·4·5 확인, 6 끝 ===== */
+var STAGE = ["개념", "따라 풀기 1", "따라 풀기 2", "확인 1", "확인 2", "확인 3"];
+function open(id, from){
+  var l = byId[id]; if(!l) return home();
+  view = {l:l, st:0, fs:Object.assign({}, FIG[l.fig].s), from:from || null, type:view && view.type};
+  draw(true);
+}
+function parseStep(s){
+  var m = s[0].match(/^([\s\S]*?)\[\[([\s\S]*?)\]\]([\s\S]*)$/), o = m[2].split("|");
+  var ch = o.length > 1 ? shuffle(o) : null;
+  return {pre:m[1], post:m[3], ans:o[0], opts:ch, hint:s[1], val:"", miss:0, done:false};
+}
+function shuffle(a){ a = a.slice(); for(var i = a.length - 1; i > 0; i--){ var j = ri(0, i), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function enter(){
+  var s = view.st, v = view; v.msg = null; v.miss = 0;
+  if(s === 1 || s === 2){ var e = v.l.ex(s - 1); v.ex = {q:e.q, end:e.end, steps:e.steps.map(parseStep), i:0}; }
+  else if(s >= 3 && s <= 5) ask();
+  else if(s === 6) markDone(v.l.id);
+}
+function ask(){ var p = view.l.pr[view.st - 3](); view.p = {q:p.q, s:p.s, ans:p.c ? p.c[0] : String(p.a), opts:p.c ? shuffle(p.c) : null, val:"", state:""}; }
+function go(n){ view.st = n; enter(); draw(true); }
+function blank(s, active){ return s.done ? '<b class="fill">' + (/[가-힣]/.test(s.ans) ? rich(s.ans) : rich(s.ans.indexOf("$") < 0 ? "$" + s.ans + "$" : s.ans)) + '</b>' : '<b class="hole' + (active ? " on" : "") + '">' + (s.opts ? "?" : s.val ? esc(s.val.replace("-", "−")) : "&nbsp;") + '</b>'; }
+/* 빈칸 앞뒤의 수식은 따로 그린다 */
+function stepText(s, active){ return rich(s.pre) + blank(s, active) + rich(s.post); }
+function keypad(){ return '<div class="pad" role="group" aria-label="숫자판">' + ["1","2","3","4","5","6","7","8","9","−","0","지움"].map(function(k){ return '<button type="button" data-key="' + k + '">' + k + '</button>'; }).join("") + '</div><button type="button" class="main" data-ok>확인</button>'; }
+function optsHTML(o, wrong){ return '<div class="opts">' + o.map(function(c, i){ return '<button type="button" data-opt="' + i + '"' + (wrong && wrong[i] ? " disabled" : "") + '>' + rich(c) + '</button>'; }).join("") + '</div>'; }
+function helpHTML(){
+  var l = view.l, h = l.base.map(function(b){ return '<button type="button" class="sub" data-base="' + b + '">먼저 볼 개념: ' + rich(byId[b].name) + '</button>'; }).join("");
+  if(VIDEO[l.id]) h += '<a class="sub" href="' + VIDEO[l.id] + '" target="_blank" rel="noopener">영상으로 보기 (칸아카데미, 새 창)</a>';
+  return h ? '<div class="help"><p>여기서 막히나요?</p>' + h + '</div>' : '';
+}
+function draw(top){
+  var v = view, l = v.l, h = '<header><button type="button" class="back" data-list>' + (v.from ? "보던 개념으로" : "목록으로") + '</button>' + (v.st < 6 ? '<span class="left">' + (6 - v.st) + '단계 남았어요</span>' : '') + '</header>'
+    + '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="' + v.st + '">' + STAGE.map(function(_, i){ return '<i class="' + (i < v.st ? "on" : i === v.st ? "now" : "") + '"></i>'; }).join("") + '</div><main class="lesson">';
+  if(v.st === 0){
+    h += '<h1>' + rich(l.name) + '</h1><p class="say">' + rich(l.say) + '</p><section class="card" id="fig">' + figHTML() + '</section><p class="note">' + rich(l.note) + '</p>'
+      + '<section class="core"><h2>기억할 것</h2>' + l.core.map(function(c){ return '<p>' + rich(c) + '</p>'; }).join("") + '</section>'
+      + '<section class="cmp"><h2>자주 하는 실수</h2><p class="x"><span class="tag">틀림</span>' + rich(l.bad) + '</p><p class="o"><span class="tag">맞음</span>' + rich(l.good) + '</p><p class="why">' + rich(l.why) + '</p></section>'
+      + '<button type="button" class="sub" data-sheet="' + l.id + '">한 장 정리 보기와 인쇄</button>' + helpHTML() + '<div class="foot"><button type="button" class="main" data-next>예제 따라 풀기</button></div>';
+  }else if(v.st <= 2){
+    var e = v.ex, all = e.i >= e.steps.length;
+    h += '<h1>' + STAGE[v.st] + '</h1><p class="q">' + rich(e.q) + '</p><ol class="steps">' + e.steps.slice(0, e.i + 1).map(function(s, i){ return '<li class="' + (s.done ? "ok" : "cur") + '">' + stepText(s, i === e.i) + '</li>'; }).join("") + '</ol>';
+    if(v.msg) h += '<p class="msg ' + v.msg[0] + '" role="alert">' + rich(v.msg[1]) + '</p>';
+    if(all) h += '<p class="end">' + rich(e.end) + '</p><div class="foot"><button type="button" class="main" data-next>' + (v.st === 1 ? "하나 더 따라 풀기" : "확인 문제 풀기") + '</button></div>';
+    else h += '<div class="foot">' + (e.steps[e.i].opts ? optsHTML(e.steps[e.i].opts) : keypad()) + '</div>';
+  }else if(v.st <= 5){
+    var p = v.p;
+    h += '<h1>' + STAGE[v.st] + '</h1><p class="q">' + rich(p.q) + '</p>';
+    if(!p.state) h += (p.opts ? '' : '<p class="ansbox">' + (p.val ? esc(p.val.replace("-", "−")) : '<span>답을 눌러 적어요</span>') + '</p>') + '<div class="foot">' + (p.opts ? optsHTML(p.opts) : keypad()) + '</div>';
+    else h += '<div class="msg ' + p.state + '" role="alert"><b>' + (p.state === "ok" ? "맞았어요" : "정답은 " + rich(p.ans.indexOf("$") < 0 && !/[가-힣]/.test(p.ans) ? "$" + p.ans + "$" : p.ans) + "입니다") + '</b><p>' + rich(p.s) + '</p></div>'
+      + (p.state === "no" && v.miss >= 2 ? helpHTML() : '') + '<div class="foot"><button type="button" class="main" ' + (p.state === "ok" ? 'data-next>' + (v.st === 5 ? "마치기" : "다음 문제") : 'data-again>비슷한 문제로 다시 풀기') + '</button></div>';
+  }else{
+    var i = LESSONS.indexOf(l), nx = LESSONS[i + 1]; if(nx && nx.u !== l.u) nx = null;
+    h += '<div class="fin"><svg viewBox="0 0 64 64" width="72" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#0b7a75"/><path class="tick" d="M19 33l9 9 18-20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>' + rich(l.name) + '<br>개념을 배웠어요</h1><div class="core">' + l.core.map(function(c){ return '<p>' + rich(c) + '</p>'; }).join("") + '</div></div><div class="foot">'
+      + (v.from ? '<button type="button" class="main" data-list>보던 개념으로 돌아가기</button>'
+        : '') + (v.from ? '' : (session() ? '<button type="button" class="main" data-prac>이 유형 문제 풀러 가기</button>' : '') + (nx ? '<button type="button" class="' + (session() ? "sub" : "main") + '" data-open="' + nx.id + '">다음 개념: ' + rich(nx.name) + '</button>' : '')) + '<button type="button" class="sub" data-sheet="' + l.id + '">한 장 정리 보기와 인쇄</button><button type="button" class="sub" data-home>개념 목록 보기</button></div>';
+  }
+  app.innerHTML = h + '</main>';
+  if(top) window.scrollTo(0, 0);
+  else { var c = app.querySelector(".steps .cur, .msg, .end"); if(c && c.scrollIntoView && v.st && !(c.getBoundingClientRect().bottom < innerHeight && c.getBoundingClientRect().top > 0)) c.scrollIntoView({block:"center"}); }
+}
+function norm(s){ return String(s).replace(/−/g, "-").replace(/^(-?)0+(?=\d)/, "$1"); }
+function answer(val){
+  var v = view;
+  if(v.st <= 2){
+    var e = v.ex, s = e.steps[e.i]; if(!s) return;
+    if(norm(val) === norm(s.ans)){ s.done = true; e.i++; v.msg = null; }
+    else if(++s.miss >= 2){ s.done = true; e.i++; v.msg = ["no", "정답은 " + (s.ans.indexOf("$") < 0 && !/[가-힣]/.test(s.ans) ? "$" + s.ans + "$" : s.ans) + "입니다. " + s.hint]; }
+    else { s.val = ""; v.msg = ["hint", "다시 볼까요? " + s.hint]; }
+  }else if(!v.p.state){
+    v.p.state = norm(val) === norm(v.p.ans) ? "ok" : "no"; if(v.p.state === "no") v.miss++;
+  }
+  draw();
+}
+function cur(){ return !view || !view.l ? null : view.st === 1 || view.st === 2 ? view.ex.steps[view.ex.i] : view.st >= 3 && view.st <= 5 && !view.p.state ? view.p : null; }
+function key(k){
+  var c = cur(); if(!c || c.opts) return;
+  if(k === "지움") c.val = c.val.slice(0, -1);
+  else if(k === "−" || k === "-") c.val = c.val.charAt(0) === "-" ? c.val.slice(1) : "-" + c.val;
+  else if(c.val.replace("-", "").length < 4) c.val += k;
+  var el = app.querySelector(view.st <= 2 ? ".hole.on" : ".ansbox"); if(el) el.innerHTML = c.val ? esc(c.val.replace("-", "−")) : view.st <= 2 ? "&nbsp;" : "<span>답을 눌러 적어요</span>";
+}
+function submit(){ var c = cur(); if(c && !c.opts && /\d/.test(c.val)) answer(c.val); }
+function leave(){ var f = view.from; if(f){ view = f; draw(true); } else home(view.type); }
+app.addEventListener("click", function(ev){
+  var b = ev.target.closest("button"); if(!b) return; var d = b.dataset, t;
+  if(d.sheet) sheets([d.sheet], view); else if(d.sheets) sheets(LESSONS.filter(function(l){ return l.u === d.sheets; }).map(function(l){ return l.id; }), view);
+  else if("print" in d) window.print(); else if("unsheet" in d){ var bk = view.back; if(bk && bk.l){ view = bk; draw(true); } else home(view.type); }
+  else if(d.open) open(d.open); else if(d.base){ var from = view; open(d.base, from); }
+  else if("list" in d) leave(); else if("home" in d) home(view.type); else if("next" in d) go(view.st + 1); else if("again" in d){ ask(); draw(true); }
+  else if(d.key) key(d.key); else if("ok" in d) submit(); else if(d.opt) answer(cur().opts[+d.opt]);
+  else if(d.set || d.step){ t = (d.set || d.step).split(":"); var f = FIG[view.l.fig], c = f.ctl.filter(function(x){ return x[0] === t[0]; })[0];
+    view.fs[t[0]] = d.set ? +t[1] : c[2][c[2].indexOf(view.fs[t[0]]) + +t[1]]; document.getElementById("fig").innerHTML = figHTML();
+    var again = app.querySelector(d.set ? '[data-set="' + d.set + '"]' : '[data-step="' + d.step + '"]'); if(again && !again.disabled) again.focus({preventScroll:true}); }
+  else if("prac" in d){ try{ sessionStorage.setItem("lmsPracticeType", (TYPE_LESSONS[view.type] || []).indexOf(view.l.id) >= 0 ? view.type : view.l.type); }catch(e){} location.href = "index.html"; }
+});
+document.addEventListener("keydown", function(e){
+  if(e.ctrlKey || e.metaKey || e.altKey || !cur()) return;
+  if(/^[0-9-]$/.test(e.key)) key(e.key); else if(e.key === "Backspace") key("지움"); else if(e.key === "Enter" && !(e.target.closest && e.target.closest("button"))){ submit(); } else return;
+  e.preventDefault();
+});
+(function(){ var q = new URLSearchParams(location.search), t = q.get("t"), l = q.get("l"), a = TYPE_LESSONS[t] || [];
+  view = {type:t}; if(byId[q.get("s")]) sheets([q.get("s")]); else if(byId[l]) open(l); else if(a.length === 1) open(a[0]); else home(t); })();
+</script></body></html>

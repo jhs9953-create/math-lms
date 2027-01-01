@@ -203,6 +203,7 @@
   .gamelinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
   .gamelinks a{display:block;padding:14px;border-radius:12px;background:#e9f3fb;color:var(--ink);text-decoration:none}
   .gamelinks a:hover,.gamelinks a:focus-visible{background:#d3e7f6}
+  .gamelinks a.need{box-shadow:inset 0 0 0 2px var(--navy)}
   .gamelinks b{display:block;color:var(--navy);font-size:17px}.gamelinks span{font-size:14px;color:var(--muted)}
   .split{display:grid;gap:16px;margin-bottom:16px}
   .seg{display:inline-flex;background:#dfeaf2;border-radius:9px;padding:3px}
@@ -5667,7 +5668,7 @@ quizHTML = function(){
       + Math.round(quiz.correctCount / total * 100) + '점)</p>'
       + '<p class="sub">기록이 저장되어 내 지표와 선생님 대시보드에 반영됩니다.</p>'
       + '<button onclick="exitQuiz()">내 화면으로 돌아가기</button></div>';
-    if(quiz.results) done += quizReviewHTML();
+    if(quiz.results) done += learnAfterQuizHTML() + quizReviewHTML();
     return done;
   }
   var q = quiz.questions[quiz.idx];
@@ -6300,6 +6301,31 @@ function pinPanelHTML(){
 }
 /* 수학 게임: games.html로 이동한다. 같은 탭에서 돌아오면 입장 상태가 이어진다 */
 var GAME_LIST = [["room","8번 교실","이상한 풀이 찾기"],["step","무한 비교킹","더 큰 수 고르기"],["scale","저울킹","방정식 풀기"],["graph","그래프킹","그래프로 별 맞히기"],["pang","팡킹","이어 그어 터뜨리기"],["snake","스네이크킹","조건에 맞는 것만 먹기"],["race","스피드킹","정답 차선으로 달리기"],["angle","각도킹","각을 구해 벽돌 깨기"]];
+/* 개념 배우기: learn.html로 이동한다. 배우고 나면 그 유형의 연습으로 돌아온다 */
+var LEARN_TYPES = ["g3u3t1", "g3u3t3", "g3u3t2", "g3u4t1", "g3u4t2", "g3u4t3", "g3u5t1", "g3u5t2", "g3u5t3", "g3u1t1", "g2u5t2", "u3t2", "u3t3", "u4t1", "g4u1t1", "g4u1t2", "g4u2t3", "g4u4t1", "g4u5t1", "g4u5t3"];
+var LEARN_UNITS = [["g3u3t1","곱셈 공식","괄호 풀기"],["g3u3t2","인수분해","괄호로 묶기"],["g3u4t1","이차방정식","x의 값 찾기"],["g3u5t2","이차함수","포물선 읽기"]];
+function learnHTML(student){
+  var weak = practiceWeakTypes(student.id, 5).filter(function(w){ return LEARN_TYPES.indexOf(w.typeId) >= 0; }).slice(0, 2);
+  return '<section class="panel" style="margin-bottom:16px"><div class="phead"><h2>개념 배우기</h2><p>문제가 막히면 그림으로 개념부터 배워요</p></div><div class="gamelinks">'
+    + weak.map(function(w){ return '<a class="need" href="learn.html?t=' + w.typeId + '"><b>' + esc(typeInfoOf(w.typeId).typeName) + '</b><span>지금 필요한 개념</span></a>'; }).join("")
+    + LEARN_UNITS.filter(function(x){ return !weak.some(function(w){ return w.typeId === x[0]; }); }).map(function(x){ return '<a href="learn.html?t=' + x[0] + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></a>'; }).join("")
+    + '<a href="learn.html"><b>모든 개념 보기</b><span>기초 다지기도 있어요</span></a></div></section>';
+}
+/* 결과 화면: 틀린 유형 중 개념 화면이 있는 것을 많이 틀린 순서로 */
+function learnAfterQuizHTML(){
+  var n = {};
+  quiz.questions.forEach(function(q, i){ var r = (quiz.results || [])[i]; if(r && !r.is_correct && LEARN_TYPES.indexOf(q.typeId) >= 0) n[q.typeId] = (n[q.typeId] || 0) + 1; });
+  var t = Object.keys(n).sort(function(a, b){ return n[b] - n[a]; }).slice(0, 3);
+  return t.length ? '<section class="panel" style="margin:16px 0"><div class="phead"><h2>개념을 보고 다시 풀어 볼까요?</h2><p>개념을 배운 뒤 같은 유형을 바로 연습할 수 있어요</p></div><div class="gamelinks">'
+    + t.map(function(id){ return '<a href="learn.html?t=' + id + '"><b>' + esc(typeInfoOf(id).typeName) + '</b><span>이번에 ' + n[id] + '문제 틀렸어요</span></a>'; }).join("") + '</div></section>' : "";
+}
+/* learn.html에서 '이 유형 문제 풀러 가기'를 누르고 돌아온 경우 */
+function resumeLearnPractice(){
+  var t = null;
+  try{ t = sessionStorage.getItem("lmsPracticeType"); sessionStorage.removeItem("lmsPracticeType"); }catch(e){}
+  if(t && LEARN_TYPES.indexOf(t) >= 0 && auth && auth.role === "student" && useBankPractice())
+    startBankPractice(typeInfoOf(t).typeName + " 연습", "weak", "weak", {typeIds:[t], count:10});
+}
 function gamesHTML(){
   var g = Math.min(3, practiceGradeOr(myClassGrade()));
   return '<section class="panel" style="margin-bottom:16px"><div class="phead"><h2>수학 게임</h2><p>중' + g + ' 내용으로 놀면서 복습해요</p></div><div class="gamelinks">'
@@ -6317,7 +6343,7 @@ studentHTML = function(){
       '<div class="row" style="flex-wrap:nowrap;gap:8px">' + (DB_MODE ? '<button class="secondary" aria-expanded="' + pinOpen + '" onclick="togglePin()">' + (pinOpen ? "닫기" : "PIN 설정") + '</button>' : '')
       + '<button class="secondary" onclick="logout()">나가기</button></div>') + flashHTML() + pinPanelHTML() + todayHTML(days, now)
     + '<div class="split a">' + studentTodoHTML(student, rows) + skillPaperHTML(student, cls, m) + '</div>'
-    + gamesHTML() + studentCompeteHTML() + studentPastWorkHTML(rows) + studentPracticeHTML(student) + studentRecordHTML(student, m);
+    + learnHTML(student) + gamesHTML() + studentCompeteHTML() + studentPastWorkHTML(rows) + studentPracticeHTML(student) + studentRecordHTML(student, m);
 };
 
 /* ---------- 교사: 공통 머리말 ---------- */
@@ -6333,6 +6359,7 @@ teacherHTML = function(){
     .concat(isAdminTeacher() ? [["approvals","교사 승인" + (pending ? " (" + pending + ")" : "")]] : []);
   var h = topHTML(title, sub, '<div class="row" style="flex-wrap:nowrap;gap:8px">'
       + (DB_MODE ? '<button class="secondary small" onclick="refreshTeacherData()">새로고침</button>' : '')
+      + '<button class="secondary small" onclick="window.open(\'learn.html\',\'_blank\')">개념 배우기</button>'
       + '<button class="secondary small" onclick="window.open(\'games.html\',\'_blank\')">수학 게임</button>'
       + '<button class="secondary small" onclick="logout()">로그아웃</button></div>')
     + '<nav class="nav" aria-label="교사 메뉴">' + tabs.map(function(t){
@@ -6858,6 +6885,7 @@ async function restoreStudentSession(picked){
   }
   restoringStudent = false;
   render();
+  resumeLearnPractice();
 }
 function initOperational(){
   initSupabaseClient();
@@ -6877,6 +6905,7 @@ function initOperational(){
       else clearStudentSession();
     }
     render();
+    resumeLearnPractice();
   }
 }
 if(typeof document !== "undefined" && document.getElementById) initOperational();
