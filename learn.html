@@ -354,6 +354,45 @@ b2:{how:["같은 수를 두 번 곱한 수인지 본다.","제곱근은 양수�
 b3:{how:["식의 $x$ 자리에 괄호를 만들고 수를 넣는다.","제곱, 곱셈, 덧셈 순서로 계산한다.","$(x,\\ y)$로 짝 지어 점을 찍는다."], miss:[["$y=2x^2$에서 $x=3$이면 $y=36$","$y=2\\times9=18$"],["점 $(2,\\ 5)$에서 $y=2$","$x=2$, $y=5$"]], ex:["$y=x^2-3x+1$에서 $x=-2$일 때, $y$의 값을 구하시오.",["$(-2)^2-3\\times(-2)+1$","$4+6+1$"],"$11$"], use:"그래프를 그리거나 식의 빈 수를 구할 때 늘 쓰입니다.", one:"괄호를 쓰고, 제곱부터."},
 b4:{how:["$x$가 있는 항은 왼쪽, 수는 오른쪽으로 옮긴다.","옮긴 항은 부호를 바꾼다.","$x$ 앞의 수로 양쪽을 나눈다."], miss:[["$3x=-12$이면 $x=4$","$3x=-12$이면 $x=-4$"],["$2x=5x+9$에서 $7x=9$","$2x-5x=9$에서 $-3x=9$"]], ex:["$5x-3=2x+9$를 푸시오.",["$5x-2x=9+3$","$3x=12$"],"$x=4$"], use:"인수분해로 이차방정식을 풀 때 마지막 단계가 일차방정식입니다.", one:"옮기면 부호 바꾸기, 끝에 나누기."}
 };
+/* ===== 공부한 시간 재기 (index.html과 learn.html이 같은 코드를 쓴다. 게임 화면에는 없다) =====
+   화면이 보이고, 마지막으로 만진 지 5분이 지나지 않은 동안만 센다. 1분마다 서버에 보낸다. */
+var StudyClock = (function(){
+  var KEY = "lmsStudyPending", IDLE = 300000, last = Date.now(), touched = Date.now(), lastSend = 0, busy = false, dead = "", onDays = null;
+  function get(k){ try{ return JSON.parse(sessionStorage.getItem(k)); }catch(e){ return null; } }
+  function put(k, v){ try{ sessionStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  function who(){ var s = get("lmsStudentSession"); return s && s.code && !s.demo && get("lmsStudyConn") && dead !== s.code + s.number + s.pin ? s : null; }
+  function add(id, n){ var p = get(KEY); put(KEY, {id:id, sec:Math.max(0, (p && p.id === id ? p.sec : 0) + n)}); }
+  function pending(s){ var p = get(KEY); return p && p.id === s.code + "-" + s.number ? p.sec : 0; }
+  function tick(){
+    var now = Date.now(), d = now - last, s = who(); last = now;
+    /* 20초 넘게 비었으면 기기가 잠들었던 것이므로 세지 않는다 */
+    if(!s || document.hidden || now - touched > IDLE || d <= 0 || d > 20000) return;
+    put(KEY, {id:s.code + "-" + s.number, sec:pending(s) + d / 1000});
+  }
+  function send(){
+    var s = who(), c = get("lmsStudyConn"), sec; if(!s || busy) return Promise.resolve();
+    sec = Math.floor(pending(s)); if(sec < 1) return Promise.resolve();
+    busy = true; lastSend = Date.now();
+    var id = s.code + "-" + s.number; add(id, -sec);   /* 보낸 만큼 먼저 빼고, 실패하면 되돌린다 */
+    var h = {"Content-Type":"application/json", apikey:c.key}; if(c.key.indexOf("eyJ") === 0) h.Authorization = "Bearer " + c.key;
+    return fetch(c.url + "/rest/v1/rpc/student_study_time", {method:"POST", keepalive:true, headers:h,
+      body:JSON.stringify({p_class_code:s.code, p_number:s.number, p_pin:s.pin, p_seconds:sec})})
+      .then(function(r){ if(!r.ok) throw 0; return r.json(); })
+      .then(function(r){ busy = false;
+        if(!r || !r.ok){ dead = s.code + s.number + s.pin; return; }   /* PIN이 바뀐 탭이 계속 보내 입장이 잠기는 일을 막는다 */
+        if(onDays) onDays(r.days || []); })
+      .catch(function(){ busy = false; var n = get("lmsStudentSession"); if(n && n.code + "-" + n.number === id) add(id, sec); });
+  }
+  ["pointerdown", "pointermove", "keydown", "wheel", "touchmove", "scroll"].forEach(function(e){
+    window.addEventListener(e, function(){ touched = Date.now(); }, {passive:true, capture:true}); });
+  document.addEventListener("visibilitychange", function(){ if(document.hidden){ var s = who(), d = Date.now() - last; last = Date.now();
+      if(s && Date.now() - touched <= IDLE && d > 0 && d <= 20000) put(KEY, {id:s.code + "-" + s.number, sec:pending(s) + d / 1000});
+      send(); }
+    else { last = touched = Date.now(); } });
+  window.addEventListener("pagehide", function(){ tick(); send(); });
+  setInterval(function(){ tick(); if(Date.now() - lastSend >= 60000) send(); }, 5000);
+  return {flush:function(){ tick(); return send(); }, connect:function(url, key){ put("lmsStudyConn", {url:url, key:key}); }, listen:function(f){ onDays = f; }};
+})();
 /* ===== 유형과 개념 연결, 영상 ===== */
 var TYPE_LESSONS = {g3u3t1:["m1","m2","m3"], g3u3t3:["m1","m2","m3"], g3u3t2:["f1","f2","f3","f4"], g3u4t1:["e1","e2","e3"], g3u4t2:["e4"], g3u4t3:["e5"],
   g3u5t1:["q3","q2"], g3u5t2:["q1","q2","q3"], g3u5t3:["q4"], g3u1t1:["b2"], g2u5t2:["b3"], u3t2:["b1"], u3t3:["b1"], u4t1:["b4"],
@@ -477,7 +516,7 @@ function home(type){
   app.innerHTML = '<header><a class="back" href="index.html">' + (session() ? "내 화면으로" : "처음 화면으로") + '</a></header><main><h1>개념 배우기</h1><p class="lead">그림으로 보고, 빈칸을 채우며 따라 풀고, 쉬운 문제 세 개로 확인해요. 하나에 5~10분이면 충분해요.</p>'
     + (pick.length ? '<section class="pick"><h2>지금 막힌 유형에 필요한 개념</h2>' + pick.map(function(l){ return lessonRow(l, done); }).join("") + '</section>' : '')
     + UNITS.map(function(u){ var ls = LESSONS.filter(function(l){ return l.u === u.id; }), n = ls.filter(function(l){ return done[l.id]; }).length;
-      return '<section><div class="uh"><h2>' + u.name + '</h2><span>' + u.sub + '</span><em>' + n + ' / ' + ls.length + '</em></div>' + ls.map(function(l){ return lessonRow(l, done); }).join("") + '<button type="button" class="sub" data-sheets="' + u.id + '">한 장 정리 모아 보기 (' + ls.length + '장)</button></section>'; }).join("") + '</main>';
+      return '<section><div class="uh"><h2>' + u.name + '</h2><span>' + u.sub + '</span><em>' + n + ' / ' + ls.length + '</em></div>' + ls.map(function(l){ return lessonRow(l, done); }).join("") + '<button type="button" class="sub" data-sheets="' + u.id + '">한 장 정리 모아 보기 (' + ls.length + '장)</button></section>'; }).join("") + '<a class="sub" href="sheet.html">중1~고1 모든 단원 한 장 정리</a></main>';
   window.scrollTo(0, 0);
 }
 
